@@ -6,58 +6,106 @@
     <title>Talkback</title>
     <link rel="stylesheet" href="regie.css" />
   </head>
-  <body>
-    <header>
-      <h1>Talkback</h1>
-      <span id="etat-relais" class="badge ko" data-t="relaisKo">Relais déconnecté</span>
-      <div class="langue" role="group" id="choix-langue">
-        <button type="button" data-langue="fr" lang="fr">FR</button>
-        <button type="button" data-langue="en" lang="en">EN</button>
+  <body data-mode="direct">
+    <header class="top">
+      <div class="brand">
+        Talkback
+        <small id="etat-projet" hidden></small>
+      </div>
+      <!-- Enseigne : s'allume pendant qu'on parle (ON AIR en direct, REC en message) -->
+      <div class="enseigne" aria-hidden="true"><span class="a">ON AIR</span><span class="b">REC</span></div>
+      <div class="statut">
+        <span id="etat-relais" class="badge ko" data-t="relaisKo">Relay disconnected</span>
+        <span id="horloge" class="horloge"></span>
+        <div class="langue" role="group" id="choix-langue">
+          <button type="button" data-langue="fr" lang="fr">FR</button>
+          <button type="button" data-langue="en" lang="en">EN</button>
+        </div>
       </div>
     </header>
 
     <main>
-      <section class="carte" id="bloc-micro">
-        <h2 data-t="micro">Micro</h2>
-        <div class="ligne">
-          <button id="autoriser" class="secondaire" data-t="autoriser">Autoriser le micro</button>
-          <select id="choix-micro" disabled><option data-t="aucunMicro">Aucun micro</option></select>
+      <aside class="rack colonne">
+        <section id="bloc-micro">
+          <h2><span data-t="micro">Microphone</span><span class="vis"></span></h2>
+          <div class="ligne">
+            <button id="autoriser" class="secondaire" data-t="autoriser">Allow microphone</button>
+            <select id="choix-micro" disabled><option data-t="aucunMicro">No microphone</option></select>
+          </div>
+          <div class="vu">
+            <div class="vumetre" id="vumetre" aria-label="Microphone level">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="echelle" aria-hidden="true"><span>0</span><span>-6</span><span>-12</span><span>-24</span><span>-48</span></div>
+            <div class="options">
+              <label><input type="checkbox" id="opt-bruit" checked /> <span data-t="reductionBruit">Noise reduction</span></label>
+              <label><input type="checkbox" id="opt-gain" checked /> <span data-t="gainAuto">Automatic gain</span></label>
+              <label><input type="checkbox" id="opt-echo" /> <span data-t="antiEcho">Echo cancellation</span></label>
+            </div>
+            <div id="niveau" hidden></div>
+          </div>
+          <p id="msg-micro" class="aide"></p>
+        </section>
+
+        <section class="bloc-mode">
+          <h2><span data-t="mode">Mode</span><span class="vis"></span></h2>
+          <!-- Interrupteur à bascule : on choisit un mode, on ne parle pas avec. -->
+          <div class="bascule" role="radiogroup" id="interrupteur-mode" data-mode="direct">
+            <span class="capot" aria-hidden="true"></span>
+            <label class="position direct">
+              <input type="radio" name="mode" value="direct" checked />
+              <span class="lampe" aria-hidden="true"></span>
+              <span data-t="modeDirectTitre">Live</span>
+            </label>
+            <label class="position enregistre">
+              <input type="radio" name="mode" value="enregistre" />
+              <span class="lampe" aria-hidden="true"></span>
+              <span data-t="modeMessageTitre">Message</span>
+            </label>
+          </div>
+          <p class="explication" id="aide-mode" data-t="aideDirect">The room hears you live, while you speak.</p>
+          <label class="aide verrou"><input type="checkbox" id="opt-verrou" /> <span data-t="verrou">Click to talk, click again to stop (instead of holding)</span></label>
+        </section>
+      </aside>
+
+      <div class="droite">
+        <section class="rack">
+          <h2>
+            <span><span data-t="parlerA">Talk to</span> <span class="puce-mode" id="puce-mode" data-t="puceDirect">LIVE</span> <span class="chrono" id="chrono">00.0 s</span></span>
+            <span class="vis"></span>
+          </h2>
+          <div id="cibles" class="cibles"></div>
+          <p class="aide" data-t="aideParler">Hold a button to talk. Space bar: talks to the last target used.</p>
+        </section>
+
+        <div class="bas">
+          <section class="rack">
+            <h2><span data-t="derniersMessages">Recent messages</span><span class="vis"></span></h2>
+            <ul id="enregistrements" class="cartouches"></ul>
+          </section>
+          <section class="rack">
+            <h2><span data-t="journal">Log</span><span class="vis"></span></h2>
+            <ol id="journal" class="journal"></ol>
+          </section>
         </div>
-        <div class="vumetre" id="vumetre" aria-label="Niveau du micro"><div id="niveau"></div></div>
-        <div class="ligne options">
-          <label><input type="checkbox" id="opt-bruit" checked /> <span data-t="reductionBruit">Réduction de bruit</span></label>
-          <label><input type="checkbox" id="opt-gain" checked /> <span data-t="gainAuto">Gain automatique</span></label>
-          <label><input type="checkbox" id="opt-echo" /> <span data-t="antiEcho">Anti-écho</span></label>
-        </div>
-        <p id="msg-micro" class="aide"></p>
-      </section>
-
-      <section class="carte">
-        <h2 data-t="mode">Mode</h2>
-        <div class="bascule" role="radiogroup">
-          <label><input type="radio" name="mode" value="direct" checked /> <span data-t="direct">Direct</span></label>
-          <label><input type="radio" name="mode" value="enregistre" /> <span data-t="enregistre">Message enregistré</span></label>
-        </div>
-        <label class="aide"><input type="checkbox" id="opt-verrou" /> <span data-t="verrou">Un clic pour parler, un clic pour arrêter (au lieu de rester appuyé)</span></label>
-        <p class="aide" id="aide-mode" data-t="aideDirect">Direct : la salle entend pendant que vous parlez.</p>
-      </section>
-
-      <section class="carte large">
-        <h2 data-t="parlerA">Parler à</h2>
-        <div id="cibles" class="cibles"></div>
-        <p class="aide" data-t="aideParler">Restez appuyé sur un bouton pour parler. Barre espace : parle à la dernière cible utilisée.</p>
-      </section>
-
-      <section class="carte large">
-        <h2 data-t="derniersMessages">Derniers messages</h2>
-        <ul id="enregistrements" class="liste"></ul>
-      </section>
-
-      <section class="carte large">
-        <h2 data-t="journal">Journal</h2>
-        <ol id="journal" class="journal"></ol>
-      </section>
+      </div>
     </main>
+
+    <dialog id="fenetre-nom">
+      <form method="dialog">
+        <h3 id="nom-titre"></h3>
+        <input id="nom-saisie" maxlength="60" autocomplete="off" />
+        <p class="aide" id="nom-cogs"></p>
+        <p class="aide" data-t="aideRenommer"></p>
+        <div class="ligne boutons">
+          <button type="button" class="secondaire" id="nom-auto" data-t="nomAuto">Automatic name</button>
+          <span class="espace"></span>
+          <button type="button" class="secondaire" id="nom-annuler" data-t="annuler">Cancel</button>
+          <button type="submit" class="principal" id="nom-ok" data-t="enregistrer">Save</button>
+        </div>
+      </form>
+    </dialog>
 
     <script src="textes.js"></script>
     <script src="regie.js"></script>

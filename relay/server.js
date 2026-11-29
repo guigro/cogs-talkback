@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { ecrireWav } from './wav.js';
 import { nettoyer } from './nettoyage.js';
+import { suivreProjet } from './projet-cogs.js';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -25,6 +26,8 @@ function chargerConfig() {
   if (process.env.PORT) config.port = Number(process.env.PORT);
   if (process.env.TALKBACK_ENREGISTREMENTS) config.dossierEnregistrements = process.env.TALKBACK_ENREGISTREMENTS;
   config.dossierEnregistrements = path.resolve(RACINE, config.dossierEnregistrements);
+  if (process.env.TALKBACK_PROJET) config.projetCogs = process.env.TALKBACK_PROJET;
+  config.fichierRenommages = path.resolve(RACINE, process.env.TALKBACK_RENOMMAGES || config.fichierRenommages || 'renommages.json');
   return config;
 }
 
@@ -32,6 +35,87 @@ const config = chargerConfig();
 fs.mkdirSync(config.dossierEnregistrements, { recursive: true });
 
 const DUREE_MAX_S = 120;
+
+// ---------- Noms des Media Masters ----------
+// Priorité : renommé dans la régie > « Talkback name » réglé dans COGS > nom du Media Master dans COGS > nom automatique.
+let relaisPret = false; // le serveur WebSocket est créé plus bas
+let renommages = {};
+try {
+  renommages = JSON.parse(fs.readFileSync(config.fichierRenommages, 'utf8'));
+} catch {
+  renommages = {};
+}
+function enregistrerRenommages() {
+  try {
+    fs.writeFileSync(config.fichierRenommages, JSON.stringify(renommages, null, 2));
+  } catch (e) {
+    console.error('Cannot save names:', e.message);
+  }
+}
+
+const projet = suivreProjet({
+  force: config.projetCogs,
+  preferences: process.env.TALKBACK_COGS_PREFERENCES,
+  surChangement: (p) => {
+    if (p && !p.erreur) console.log(`COGS project: ${p.nom} (${p.mediaMasters.length} Media Master(s))`);
+    else if (p) console.log(`COGS project ${p.erreur === 'introuvable' ? 'not found' : 'unreadable'}: ${p.chemin}`);
+    recalculerNoms();
+  },
+});
+
+// Identité stable d'un écran : numéro de série du Media Master, ou nom dans le simulateur COGS.
+function cleIdentite(id, nomDemande) {
+  if (id.serial) return 'serial:' + id.serial;
+  if (id.simulateur) return 'sim:' + id.simulateur;
+  if (id.localId) return 'local:' + id.localId;
+  return 'nom:' + nomDemande;
+}
+
+function mediaMasterCogs(id) {
+  const mms = projet.projet?.mediaMasters || [];
+  if (id.serial) return mms.find((m) => m.serial === id.serial) || null;
+  if (id.simulateur) return mms.find((m) => m.nom === id.simulateur) || { nom: id.simulateur };
+  return null;
+}
+
+function calculerNom(infos) {
+  const mm = mediaMasterCogs(infos.identite);
+  infos.nomCogs = mm ? mm.nom : null;
+  if (renommages[infos.cle]) return { nom: renommages[infos.cle], origine: 'renomme' };
+  if (infos.nomChoisi && infos.nomDemande) return { nom: infos.nomDemande, origine: 'reglage' };
+  if (mm && mm.nom) return { nom: mm.nom, origine: 'cogs' };
+  return { nom: infos.nomDemande, origine: 'auto' };
+}
+
+function appliquerNom(ws) {
+  const { nom, origine } = calculerNom(ws.infos);
+  const change = nom !== ws.infos.nom;
+  ws.infos.nom = nom;
+  ws.infos.origineNom = origine;
+  if (change) envoyerJson(ws, { type: 'nom', nom });
+  return change;
+}
+
+function recalculerNoms() {
+  if (!relaisPret) return;
+  for (const r of recepteurs()) appliquerNom(r);
+  diffuserEtat();
+}
+
+// Media Masters du projet qui ont Talkback mais ne sont pas connectés : affichés en grisé.
+function horsLigne() {
+  const p = projet.projet;
+  if (!p) return [];
+  const connectes = recepteurs();
+  return p.mediaMasters
+    .filter((m) => m.talkback)
+    .filter((m) => !connectes.some((r) => r.infos.nomCogs === m.nom))
+    .map((m) => {
+      const cle = m.serial ? 'serial:' + m.serial : 'sim:' + m.nom;
+      const nom = renommages[cle] || m.nomTalkback || m.nom;
+      return { cle, nom, nomCogs: m.nom, origineNom: renommages[cle] ? 'renomme' : m.nomTalkback ? 'reglage' : 'cogs' };
+    });
+}
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -39,6 +123,8 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.wav': 'audio/wav',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 // ---------- HTTP : fichiers statiques ----------
@@ -103,6 +189,7 @@ const serveur = http.createServer((req, res) => {
 // ---------- WebSocket ----------
 const wss = new WebSocketServer({ server: serveur, path: '/ws', maxPayload: 16 * 1024 * 1024 });
 let prochainId = 1;
+relaisPret = true;
 
 const recepteurs = () => [...wss.clients].filter((c) => c.infos?.role === 'recepteur');
 const regies = () => [...wss.clients].filter((c) => c.infos?.role === 'regie');
@@ -132,7 +219,12 @@ function diffuserEtat() {
       depuis: c.infos.depuis,
       sonActif: c.infos.sonActif,
       enCours: c.infos.enCours,
+      cle: c.infos.cle,
+      nomCogs: c.infos.nomCogs,
+      origineNom: c.infos.origineNom,
     })),
+    horsLigne: horsLigne(),
+    projet: projet.projet ? { nom: projet.projet.nom, erreur: projet.projet.erreur || null, mediaMasters: projet.projet.mediaMasters.length } : null,
     groupes: config.groupes,
     enregistrements: listeEnregistrements().slice(0, 30),
   };
@@ -219,8 +311,20 @@ wss.on('connection', (ws, req) => {
     switch (msg.type) {
       case 'bonjour': {
         ws.infos.role = msg.role === 'recepteur' ? 'recepteur' : 'regie';
-        ws.infos.nom = String(msg.nom || `Récepteur ${ws.infos.id}`).slice(0, 60);
+        ws.infos.nomDemande = String(msg.nom || `Receiver ${ws.infos.id}`).slice(0, 60);
+        ws.infos.nom = ws.infos.nomDemande;
         ws.infos.sonActif = msg.sonActif ?? null;
+        if (ws.infos.role === 'recepteur') {
+          const id = msg.identite && typeof msg.identite === 'object' ? msg.identite : {};
+          ws.infos.identite = {
+            serial: id.serial ? String(id.serial).slice(0, 80) : null,
+            simulateur: id.simulateur ? String(id.simulateur).slice(0, 80) : null,
+            localId: id.localId ? String(id.localId).slice(0, 80) : null,
+          };
+          ws.infos.nomChoisi = Boolean(msg.nomChoisi);
+          ws.infos.cle = cleIdentite(ws.infos.identite, ws.infos.nomDemande);
+          appliquerNom(ws);
+        }
         console.log(`[${new Date().toLocaleTimeString()}] ${ROLES[ws.infos.role] || ws.infos.role} connected: ${ws.infos.nom} (${ws.infos.adresse})`);
         diffuserEtat();
         break;
@@ -255,6 +359,18 @@ wss.on('connection', (ws, req) => {
         const destinataires = resoudreCibles(msg.cibles);
         for (const r of destinataires) envoyerJson(r, { type: 'lire', url });
         envoyerJson(ws, { type: 'info', code: 'rejoue', nombre: destinataires.length, texte: `Rejoué sur ${destinataires.length} récepteur(s)` });
+        break;
+      }
+      case 'renommer': {
+        if (ws.infos.role !== 'regie') return;
+        const cle = String(msg.cle || '').slice(0, 120);
+        if (!cle) return;
+        const nom = String(msg.nom || '').trim().slice(0, 60);
+        if (nom) renommages[cle] = nom;
+        else delete renommages[cle];
+        enregistrerRenommages();
+        console.log(`[${new Date().toLocaleTimeString()}] Renamed ${cle}: ${nom || '(automatic name)'}`);
+        recalculerNoms();
         break;
       }
       case 'stop': {

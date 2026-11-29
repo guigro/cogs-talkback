@@ -13,6 +13,8 @@
   const etat = {
     ws: null,
     recepteurs: [],
+    horsLigne: [], // Media Masters du projet COGS avec Talkback, pas connectés
+    projet: null,
     groupes: {},
     enregistrements: [],
     mode: 'direct',
@@ -54,7 +56,8 @@
     for (const b of document.querySelectorAll('[data-langue]')) b.setAttribute('aria-pressed', b.dataset.langue === langue ? 'true' : 'false');
     $('etat-relais').textContent = t(etat.relaisOk ? 'relaisOk' : 'relaisKo');
     $('autoriser').textContent = t(etat.microActif ? 'microActif' : 'autoriser');
-    $('aide-mode').textContent = t(etat.mode === 'direct' ? 'aideDirect' : 'aideEnregistre');
+    afficherMode();
+    afficherProjet();
     $('msg-micro').textContent = etat.msgMicro ? t(etat.msgMicro.cle, etat.msgMicro.valeurs) : '';
   }
   function changerLangue(l) {
@@ -65,6 +68,21 @@
     if (navigator.mediaDevices) listerMicros().catch(() => {});
     dessinerCibles();
     dessinerEnregistrements(true);
+  }
+  function afficherMode() {
+    const direct = etat.mode === 'direct';
+    $('interrupteur-mode').dataset.mode = etat.mode;
+    document.body.dataset.mode = etat.mode;
+    $('aide-mode').textContent = t(direct ? 'aideDirect' : 'aideEnregistre');
+    $('puce-mode').textContent = t(direct ? 'puceDirect' : 'puceMessage');
+  }
+  function afficherProjet() {
+    const b = $('etat-projet');
+    const p = etat.projet;
+    b.hidden = !etat.relaisOk;
+    const ok = p && !p.erreur;
+    b.textContent = ok ? t('projetCogs', { nom: p.nom.replace(/\.cogs$/, '') }) : t('projetAbsent');
+    b.className = ok ? '' : 'ko';
   }
   function messageMicro(cle, valeurs) {
     etat.msgMicro = cle ? { cle, valeurs } : null;
@@ -96,6 +114,9 @@
       const msg = JSON.parse(ev.data);
       if (msg.type === 'etat') {
         etat.recepteurs = msg.recepteurs;
+        etat.horsLigne = msg.horsLigne || [];
+        etat.projet = msg.projet || null;
+        afficherProjet();
         etat.groupes = msg.groupes || {};
         etat.enregistrements = msg.enregistrements || [];
         dessinerCibles();
@@ -115,6 +136,7 @@
       etat.relaisOk = false;
       $('etat-relais').textContent = t('relaisKo');
       $('etat-relais').className = 'badge ko';
+      afficherProjet();
       if (etat.parle) finirParole();
       setTimeout(connecter, etat.delai);
       etat.delai = Math.min(etat.delai * 2, 10000);
@@ -208,8 +230,26 @@
     }
   }
 
+  // Vumètre à segments, avec maintien du pic une seconde.
+  const segments = [...$('vumetre').children];
+  const pic = { n: 0, t: 0 };
+  function afficherNiveau(pourcent) {
+    const allumes = Math.round((pourcent / 100) * segments.length);
+    const maintenant = performance.now();
+    if (allumes >= pic.n || maintenant - pic.t > 1000) {
+      pic.n = allumes;
+      pic.t = maintenant;
+    }
+    segments.forEach((s, i) => {
+      s.classList.toggle('on', i < allumes);
+      s.classList.toggle('pic', i === pic.n - 1 && pic.n > allumes);
+    });
+  }
+
   function surMorceau({ pcm, crete }) {
-    $('niveau').style.width = Math.min(100, Math.round(Math.sqrt(crete) * 100)) + '%';
+    const pourcent = Math.min(100, Math.round(Math.sqrt(crete) * 100));
+    $('niveau').style.width = pourcent + '%';
+    afficherNiveau(pourcent);
     if (etat.parle) {
       envoyer(pcm);
     } else {
@@ -245,7 +285,14 @@
     if (etat.aRedessiner) dessinerCibles();
   }
 
+  let minuterieChrono = null;
   function marquerBoutons() {
+    document.body.classList.toggle('parle', !!etat.parle);
+    clearInterval(minuterieChrono);
+    if (etat.parle) {
+      const debut = performance.now();
+      minuterieChrono = setInterval(() => ($('chrono').textContent = ((performance.now() - debut) / 1000).toFixed(1).padStart(4, '0') + ' s'), 100);
+    } else $('chrono').textContent = '00.0 s';
     for (const b of document.querySelectorAll('.cible')) {
       const actif = etat.parle && etat.parle.cle === b.dataset.cle;
       b.classList.toggle('parle', !!actif);
@@ -260,8 +307,16 @@
     for (const [g, membres] of Object.entries(etat.groupes)) {
       cibles.push({ cle: 'g:' + g, titre: g, cibles: [g], classe: 'groupe', membres: etat.recepteurs.filter((r) => membres.includes(r.nom)), prevus: membres.length });
     }
-    for (const n of noms) cibles.push({ cle: 'r:' + n, titre: n, cibles: [n], classe: 'recepteur', membres: etat.recepteurs.filter((r) => r.nom === n) });
-    return cibles;
+    const pieces = noms.map((n) => {
+      const membres = etat.recepteurs.filter((r) => r.nom === n);
+      return { cle: 'r:' + n, titre: n, cibles: [n], classe: 'recepteur', membres, identites: membres.map((m) => m.cle).filter(Boolean), nomCogs: membres.find((m) => m.nomCogs)?.nomCogs || null, origine: membres[0].origineNom };
+    });
+    for (const h of etat.horsLigne) {
+      if (pieces.some((p) => p.titre === h.nom)) continue;
+      pieces.push({ cle: 'r:' + h.nom, titre: h.nom, cibles: [h.nom], classe: 'recepteur hors-ligne', membres: [], identites: [h.cle], nomCogs: h.nomCogs, origine: h.origineNom, horsLigne: true });
+    }
+    pieces.sort((a, b) => a.titre.localeCompare(b.titre, langue));
+    return cibles.concat(pieces);
   }
 
   function dessinerCibles() {
@@ -277,20 +332,42 @@
     for (const c of listeCibles()) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cible ' + c.classe + (c.membres.length ? '' : ' vide');
+      b.className = 'cible ' + c.classe + (c.membres.length || c.horsLigne ? '' : ' vide');
       b.dataset.cle = c.cle;
       const muets = c.membres.filter((m) => m.sonActif === false).length;
       let detail;
-      if (c.classe === 'recepteur') detail = c.membres.map((m) => (m.adresse === 'cet ordi' ? t('cetOrdi') : m.adresse)).join(', ');
+      if (c.horsLigne) detail = t('horsLigne');
+      else if (c.classe === 'recepteur') detail = c.membres.map((m) => (m.adresse === 'cet ordi' ? t('cetOrdi') : m.adresse)).join(', ');
       else if (c.classe === 'groupe') detail = t('groupeConnectes', { n: c.membres.length, total: c.prevus });
       else detail = t('recepteursConnectes', { n: c.membres.length });
-      b.innerHTML = `<span class="titre"></span><span class="detail"></span>${muets ? '<span class="detail avert"></span>' : ''}`;
+      const voyant = c.horsLigne || !c.membres.length ? '' : muets ? ' avert' : ' ok';
+      b.innerHTML = `<span class="led${voyant}"></span><span class="titre"></span><span class="pied"><span class="detail"></span>${muets ? '<span class="detail avert"></span>' : ''}</span>`;
       if (muets) b.querySelector('.avert').textContent = t('sonBloque', { n: muets });
       b.querySelector('.titre').textContent = c.titre;
       if (c.classe === 'groupe') b.querySelector('.titre').dataset.prefixe = t('groupe');
       b.querySelector('.detail').textContent = detail;
-      brancherBouton(b, c);
-      conteneur.append(b);
+      if (c.origine === 'renomme' && c.nomCogs && c.nomCogs !== c.titre) {
+        const o = document.createElement('span');
+        o.className = 'origine';
+        o.textContent = t('renommeDepuis', { nom: c.nomCogs });
+        b.querySelector('.titre').after(o);
+      }
+      if (c.horsLigne) b.setAttribute('aria-disabled', 'true');
+      else brancherBouton(b, c);
+      const tuile = document.createElement('div');
+      tuile.className = 'tuile';
+      tuile.append(b);
+      if (c.identites && c.identites.length) {
+        const r = document.createElement('button');
+        r.type = 'button';
+        r.className = 'renommer';
+        r.title = t('renommer');
+        r.setAttribute('aria-label', t('renommerTitre', { nom: c.titre }));
+        r.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+        r.onclick = () => ouvrirRenommage(c);
+        tuile.append(r);
+      }
+      conteneur.append(tuile);
     }
     marquerBoutons();
   }
@@ -315,6 +392,35 @@
     b.addEventListener('contextmenu', (ev) => ev.preventDefault());
   }
 
+  // ---------- renommer ----------
+  let renommageEnCours = null;
+  function ouvrirRenommage(c) {
+    renommageEnCours = c;
+    $('nom-titre').textContent = t('renommerTitre', { nom: c.titre });
+    $('nom-saisie').value = c.origine === 'renomme' ? c.titre : '';
+    $('nom-saisie').placeholder = c.titre;
+    $('nom-cogs').textContent = c.nomCogs ? t('nomCogs', { nom: c.nomCogs }) : t('sansNomCogs');
+    $('nom-auto').hidden = c.origine !== 'renomme';
+    $('fenetre-nom').showModal();
+    $('nom-saisie').focus();
+  }
+  function renommer(nom) {
+    const c = renommageEnCours;
+    if (!c) return;
+    for (const cle of c.identites) envoyer({ type: 'renommer', cle, nom });
+    journal(nom ? t('renomme', { nom }) : t('retourNomAuto', { nom: c.titre }));
+    renommageEnCours = null;
+  }
+  $('fenetre-nom').addEventListener('submit', () => renommer($('nom-saisie').value.trim()));
+  $('nom-auto').onclick = () => {
+    renommer('');
+    $('fenetre-nom').close();
+  };
+  $('nom-annuler').onclick = () => {
+    renommageEnCours = null;
+    $('fenetre-nom').close();
+  };
+
   // ---------- enregistrements ----------
   function dessinerEnregistrements(force = false) {
     const ul = $('enregistrements');
@@ -333,7 +439,7 @@
       const duree = ((e.octets - 44) / 2 / TAUX).toFixed(1);
       li.innerHTML = `<span class="quand"></span><audio controls preload="none"></audio><select></select><button class="secondaire"></button>`;
       li.querySelector('button').textContent = t('renvoyer');
-      li.querySelector('.quand').textContent = `${new Date(e.date).toLocaleTimeString(langue)} · ${duree} s`;
+      li.querySelector('.quand').textContent = `${new Date(e.date).toLocaleTimeString([], { hour12: false })} · ${duree} s`;
       li.querySelector('audio').src = e.url;
       const sel = li.querySelector('select');
       for (const o of options) {
@@ -360,11 +466,11 @@
   for (const r of document.querySelectorAll('input[name=mode]')) {
     r.onchange = () => {
       etat.mode = r.value;
-      $('aide-mode').textContent = t(etat.mode === 'direct' ? 'aideDirect' : 'aideEnregistre');
+      afficherMode();
     };
   }
   document.addEventListener('keydown', (ev) => {
-    if (ev.code !== 'Space' || ev.repeat || ev.target.closest('input, select, textarea')) return;
+    if (ev.code !== 'Space' || ev.repeat || ev.target.closest('input, select, textarea, dialog')) return;
     ev.preventDefault();
     const c = etat.derniereCible || { cibles: ['*'], cle: '*' };
     commencerParole(c.cibles, c.cle);
@@ -382,6 +488,9 @@
     // Si le micro a déjà été autorisé, on l'ouvre directement.
     navigator.permissions?.query({ name: 'microphone' }).then((p) => p.state === 'granted' && ouvrirMicro()).catch(() => {});
   }
+  const horloge = () => ($('horloge').textContent = new Date().toLocaleTimeString([], { hour12: false }));
+  horloge();
+  setInterval(horloge, 1000);
   appliquerLangue();
   dessinerEnregistrements();
   connecter();

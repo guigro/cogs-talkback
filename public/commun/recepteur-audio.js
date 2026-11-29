@@ -10,12 +10,16 @@
     /**
      * @param {object} o
      * @param {string} o.relais  ex. "http://192.168.1.10:12180"
-     * @param {string} o.nom     nom affiché dans la régie
+     * @param {string} o.nom     nom proposé (le relais peut le remplacer par le nom COGS)
+     * @param {boolean} [o.nomChoisi] true si ce nom a été réglé exprès (« Talkback name ») : il passe avant le nom COGS
      * @param {(etat: object) => void} [o.surEtat]
      */
-    constructor({ relais, nom, surEtat }) {
+    constructor({ relais, nom, nomChoisi, surEtat }) {
       this.relais = relais.replace(/\/$/, '');
       this.nom = nom;
+      this.nomChoisi = Boolean(nomChoisi);
+      this.nomRelais = null; // nom final décidé par le relais
+      this.identite = TalkbackRecepteur.identiteCogs();
       this.surEtat = surEtat || (() => {});
       this.ws = null;
       this.ctx = null;
@@ -32,14 +36,30 @@
       window.addEventListener('keydown', this._debloquer);
     }
 
+    // COGS met l'identité de l'écran dans l'adresse de la page : ?serial=... sur un vrai Media Master,
+    // ?simulator=true&name=... dans le simulateur.
+    static identiteCogs() {
+      const p = new URLSearchParams(location.search);
+      return {
+        serial: p.get('serial') || null,
+        simulateur: p.get('simulator') === 'true' ? p.get('name') || null : null,
+        localId: p.get('local_id') || null,
+      };
+    }
+
+    get nomAffiche() {
+      return this.nomRelais || this.nom;
+    }
+
     demarrer() {
       this._preparerAudio();
       this._connecter();
     }
 
-    changerNom(nom) {
-      if (nom === this.nom) return;
+    changerNom(nom, nomChoisi = this.nomChoisi) {
+      if (nom === this.nom && Boolean(nomChoisi) === this.nomChoisi) return;
       this.nom = nom;
+      this.nomChoisi = Boolean(nomChoisi);
       if (this.ws) this.ws.close(); // reconnexion avec le nouveau nom
     }
 
@@ -144,7 +164,7 @@
 
       ws.onopen = () => {
         this.delaiReconnexion = 1000;
-        ws.send(JSON.stringify({ type: 'bonjour', role: 'recepteur', nom: this.nom, sonActif: this.etat.sonActif }));
+        ws.send(JSON.stringify({ type: 'bonjour', role: 'recepteur', nom: this.nom, nomChoisi: this.nomChoisi, identite: this.identite, sonActif: this.etat.sonActif }));
         this._majEtat({ relais: 'ok' });
       };
       ws.onmessage = (ev) => {
@@ -162,6 +182,9 @@
           this._majEtat({ enCours: null });
         } else if (msg.type === 'lire') {
           this._jouerFichier(msg.url);
+        } else if (msg.type === 'nom') {
+          this.nomRelais = msg.nom;
+          this._majEtat({ nom: msg.nom });
         } else if (msg.type === 'stop') {
           this._toutArreter();
           this._majEtat({ enCours: null });

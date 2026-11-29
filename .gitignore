@@ -5,3 +5,5 @@ config.json
 talkback-test/backups/
 talkback-test/assets/
 talkback-test/.encoded-assets/
+renommages.json
+propositions/

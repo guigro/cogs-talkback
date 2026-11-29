@@ -20,8 +20,18 @@ before(async () => {
   dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'talkback-test-'));
   const config = path.join(dossier, 'config.json');
   fs.writeFileSync(config, JSON.stringify({ groupes: { Etage: ['Salle A', 'Salle B'] } }));
+  // Faux projet COGS : 2 Media Masters avec Talkback, 1 sans. COGS est censé l'avoir ouvert.
+  const projet = path.join(dossier, 'Jeu', 'Jeu.cogs');
+  for (const d of ['ecran-labo', 'ecran-coffre', 'ecran-hall']) fs.mkdirSync(path.join(dossier, 'Jeu', 'client_content', d), { recursive: true });
+  fs.writeFileSync(path.join(dossier, 'Jeu', 'client_content', 'ecran-labo', 'talkback.js'), '//');
+  fs.writeFileSync(path.join(dossier, 'Jeu', 'client_content', 'ecran-coffre', 'index.html'), '<script>TalkbackReceiver.attach(cogs)</script>');
+  fs.writeFileSync(path.join(dossier, 'Jeu', 'client_content', 'ecran-hall', 'index.html'), '<p>no talkback</p>');
+  const mm = (nom, serial, dir, config = {}) => [nom, { type: 'media_master', assignment: { type: 'remote', serial }, content: { type: 'custom', directoryName: dir, config } }];
+  fs.writeFileSync(projet, JSON.stringify({ clients: [mm('Lab Room', 'ABC', 'ecran-labo'), mm('Vault Room', 'DEF', 'ecran-coffre', { 'Talkback name': 'Vault' }), mm('Lobby', 'GHI', 'ecran-hall'), ['DC Master', { type: 'dc_master' }]] }));
+  const prefs = path.join(dossier, 'preferences.json');
+  fs.writeFileSync(prefs, JSON.stringify({ autoLoadProjectFile: projet }));
   relais = spawn(process.execPath, [path.join(RACINE, 'relay/server.js')], {
-    env: { ...process.env, PORT: String(PORT), TALKBACK_CONFIG: config, TALKBACK_ENREGISTREMENTS: path.join(dossier, 'enr') },
+    env: { ...process.env, PORT: String(PORT), TALKBACK_CONFIG: config, TALKBACK_ENREGISTREMENTS: path.join(dossier, 'enr'), TALKBACK_COGS_PREFERENCES: prefs, TALKBACK_RENOMMAGES: path.join(dossier, 'noms.json') },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   await new Promise((ok) => relais.stdout.on('data', (d) => String(d).includes('ready') && ok()));
@@ -29,14 +39,14 @@ before(async () => {
 
 after(() => relais.kill());
 
-function client(role, nom) {
+function client(role, nom, extra = {}) {
   return new Promise((ok) => {
     const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ws`);
     ws.messages = [];
     ws.binaires = [];
     ws.on('message', (d, bin) => (bin ? ws.binaires.push(Buffer.from(d)) : ws.messages.push(JSON.parse(d))));
     ws.on('open', () => {
-      ws.send(JSON.stringify({ type: 'bonjour', role, nom }));
+      ws.send(JSON.stringify({ type: 'bonjour', role, nom, ...extra }));
       ok(ws);
     });
   });
@@ -139,6 +149,77 @@ test('pas de sortie du dossier par les URL', async () => {
   assert.equal(rep.status, 404);
   const rep2 = await fetch(BASE + '/../package.json');
   assert.notEqual(rep2.status, 200);
+});
+
+test('noms : le nom COGS remplace le nom automatique, les salles éteintes sont listées', async () => {
+  const regie = await client('regie', 'Régie');
+  const labo = await client('recepteur', 'Media Master ABC', { identite: { serial: 'ABC' } });
+  const etat = await attendre(() => {
+    const e = dernierEtat(regie);
+    return e && e.recepteurs.length === 1 && e;
+  });
+  assert.equal(etat.recepteurs[0].nom, 'Lab Room');
+  assert.equal(etat.recepteurs[0].origineNom, 'cogs');
+  assert.equal(etat.projet.nom, 'Jeu.cogs');
+  // Vault Room : Talkback mais éteint, affiché sous son « Talkback name ». Lobby : pas de Talkback, absent.
+  assert.deepEqual(etat.horsLigne.map((h) => h.nom), ['Vault']);
+  await attendre(() => labo.messages.some((m) => m.type === 'nom' && m.nom === 'Lab Room'));
+  // Le routage suit le nom COGS
+  regie.send(JSON.stringify({ type: 'parole-debut', mode: 'direct', cibles: ['Lab Room'], sampleRate: 24000 }));
+  await attendre(() => labo.messages.some((m) => m.type === 'flux-debut'));
+  regie.send(JSON.stringify({ type: 'parole-fin' }));
+  [regie, labo].forEach((w) => w.close());
+});
+
+test('noms : « Talkback name » réglé dans COGS passe avant le nom COGS', async () => {
+  const regie = await client('regie', 'Régie');
+  const coffre = await client('recepteur', 'Vault', { identite: { serial: 'DEF' }, nomChoisi: true });
+  const etat = await attendre(() => {
+    const e = dernierEtat(regie);
+    return e && e.recepteurs.length === 1 && e;
+  });
+  assert.equal(etat.recepteurs[0].nom, 'Vault');
+  assert.equal(etat.recepteurs[0].origineNom, 'reglage');
+  assert.deepEqual(etat.horsLigne.map((h) => h.nom), ['Lab Room'], 'Lab Room est éteint maintenant');
+  [regie, coffre].forEach((w) => w.close());
+});
+
+test('noms : renommer depuis la régie, gardé après reconnexion, retour au nom automatique', async () => {
+  const regie = await client('regie', 'Régie');
+  let labo = await client('recepteur', 'Media Master ABC', { identite: { serial: 'ABC' } });
+  await attendre(() => dernierEtat(regie)?.recepteurs[0]?.nom === 'Lab Room');
+  regie.send(JSON.stringify({ type: 'renommer', cle: 'serial:ABC', nom: 'Laboratory' }));
+  await attendre(() => labo.messages.some((m) => m.type === 'nom' && m.nom === 'Laboratory'));
+  let r = await attendre(() => dernierEtat(regie)?.recepteurs.find((x) => x.nom === 'Laboratory'));
+  assert.equal(r.origineNom, 'renomme');
+  assert.equal(r.nomCogs, 'Lab Room');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dossier, 'noms.json'), 'utf8'))['serial:ABC'], 'Laboratory');
+  // Un récepteur ne peut pas renommer
+  labo.send(JSON.stringify({ type: 'renommer', cle: 'serial:ABC', nom: 'Pirate' }));
+  // Reconnexion : le nom reste
+  labo.close();
+  labo = await client('recepteur', 'Media Master ABC', { identite: { serial: 'ABC' } });
+  r = await attendre(() => dernierEtat(regie)?.recepteurs.find((x) => x.nom === 'Laboratory'));
+  assert.ok(r);
+  // Une salle éteinte se renomme aussi
+  regie.send(JSON.stringify({ type: 'renommer', cle: 'serial:DEF', nom: 'Safe' }));
+  await attendre(() => dernierEtat(regie)?.horsLigne.some((h) => h.nom === 'Safe'));
+  // Retour au nom automatique
+  regie.send(JSON.stringify({ type: 'renommer', cle: 'serial:ABC', nom: '' }));
+  r = await attendre(() => dernierEtat(regie)?.recepteurs.find((x) => x.nom === 'Lab Room'));
+  assert.equal(r.origineNom, 'cogs');
+  regie.send(JSON.stringify({ type: 'renommer', cle: 'serial:DEF', nom: '' }));
+  [regie, labo].forEach((w) => w.close());
+});
+
+test('noms : dans le simulateur COGS, le nom vient de l’adresse', async () => {
+  const regie = await client('regie', 'Régie');
+  const sim = await client('recepteur', 'Lab Room', { identite: { simulateur: 'Lab Room' } });
+  const r = await attendre(() => dernierEtat(regie)?.recepteurs.find((x) => x.nom === 'Lab Room'));
+  assert.equal(r.origineNom, 'cogs');
+  assert.equal(r.cle, 'sim:Lab Room');
+  assert.ok(!dernierEtat(regie).horsLigne.some((h) => h.nomCogs === 'Lab Room'));
+  [regie, sim].forEach((w) => w.close());
 });
 
 test('nettoyage : supprime les vieux fichiers et garde au plus N fichiers', () => {

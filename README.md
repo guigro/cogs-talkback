@@ -30,11 +30,12 @@ The relay does all of that. Media Masters find it on their own (same machine as 
 1. Install Node.js 20 or newer (https://nodejs.org).
 2. Download this project ([zip](https://github.com/guigro/cogs-talkback/archive/refs/heads/main.zip)) and unzip it on the COGS computer.
 3. (Optional) Copy `config.example.json` to `config.json` and edit it: port, how long recordings are kept, groups.
-   Names in groups are the Talkback names of the screens.
+   Names in groups are the names shown in the control room (see [Room names](#room-names)).
    ```json
    { "port": 12180, "garderMinutes": 60, "maxFichiers": 200,
      "groupes": { "Whole floor": ["Lab Room", "Vault Room"] } }
    ```
+   `"projetCogs": "/path/to/project.cogs"` forces the COGS project used for room names (by default: the one COGS opens).
 4. Start the relay: double-click `start-mac.command` (Mac) or `start-windows.bat` (Windows), or run `npm install && npm start`.
    - Mac: if macOS blocks the file, right-click it, then Open.
    - Allow incoming connections for Node when asked, otherwise Media Masters cannot reach the relay.
@@ -56,7 +57,7 @@ For a Media Master that does not already show a custom content.
 1. Copy the folder `cogs/client_content/talkback-receiver/` into the `client_content/` folder of your COGS project.
 2. In COGS, on the Media Master: choose the custom content "Talkback receiver".
 3. Settings:
-   - **Talkback name**: the name shown in the control room (e.g. "Lab Room"). If empty, an automatic name is used.
+   - **Talkback name**: leave empty to use the Media Master name from COGS. Fill it only to show another name.
    - **Relay port**: 12180 by default.
    - **Relay address**: empty = the COGS computer (normal case). Fill it only if the relay runs elsewhere.
    - **Volume** (0 to 100) and **Show status** (small status line bottom left, turn it off during games).
@@ -90,8 +91,8 @@ If your content is built with npm (`import { CogsConnection } from '@clockworkdo
 Vite...), keep the `<script src="talkback.js">` tag in your `index.html` (or put the file in `public/`),
 and call `window.TalkbackReceiver.attach(cogs)` once your connection exists.
 
-That's it: the Media Master now shows up in the control room. Without a Talkback name (step 4), it uses
-the Media Master name when COGS provides it, otherwise `Media Master <id>`.
+That's it: the Media Master now shows up in the control room, under its name in COGS
+(see [Room names](#room-names)).
 
 **Step 4 (recommended): add the Talkback settings to your manifest.** Everything is optional: the kit
 uses whatever it finds in your `cogs-plugin-manifest.json`. Merge these entries into your existing
@@ -118,7 +119,7 @@ uses whatever it finds in your `cogs-plugin-manifest.json`. Merge these entries 
 
 | Entry | What it does |
 |---|---|
-| `Talkback name` | Name of this screen in the control room and in groups. Recommended. |
+| `Talkback name` | Only if you want another name than the Media Master name in COGS. |
 | `Relay port`, `Relay address` | Only if the relay is not on the COGS computer or not on port 12180. |
 | `Volume` | Voice volume, 0 to 100. If your manifest already has a setting called `Volume` for something else, it would apply to the voice too: leave this one out and pass `{ volume }` in the options instead (see below). |
 | `Relay connected` (state) | True while the screen is connected to the relay. |
@@ -157,12 +158,28 @@ talkback.state;           // last state, same shape as onState
   5 seconds, and your content runs normally meanwhile.
 - On a real Media Master, sound starts without a click. In a normal browser (for testing), click once in the page.
 
+## Room names
+
+Each room shows up in the control room under the name of its Media Master in COGS, with nothing to set up:
+a paired Media Master gives its serial number to its screen, and the relay finds that number in the COGS
+project (it only reads the project, it never changes it). The control room shows which project it uses, at
+the top. The rooms of the project that have Talkback but are switched off show up greyed out ("Offline").
+
+Which name wins, from strongest to weakest:
+1. a name given in the control room (pencil button on the room, kept by the relay in `renommages.json`;
+   "Automatic name" goes back to the COGS name),
+2. the **Talkback name** setting of the screen in COGS,
+3. the Media Master name in COGS,
+4. an automatic name (`Media Master <serial>`), when the COGS project is not found.
+
 ## 3. Talk
 
 Open **http://localhost:12180/regie/** on the COGS computer.
 
 - Choose the microphone in the list (Mac, Windows, Linux: these are the microphones the browser sees).
-- **Live** or **Recorded message** mode.
+- Pick the mode with the switch (it is a setting, you do not talk with it):
+  - **Live** (red): the room hears you while you speak, like a walkie-talkie.
+  - **Message** (blue): you record a message, the room hears all of it when you release the button.
 - Hold a "Talk to" button: Everyone, a group, or one Media Master.
   Option "click to talk, click again to stop" for long announcements.
 - Space bar: talks to the last target used.
@@ -213,3 +230,4 @@ starts. It shows up in the control room like a Media Master.
 ## License
 
 MIT, see `LICENSE`. The `cogs-client.js` file comes from the Clockwork Dog COGS SDK (MIT as well, see `LICENSE-cogs-client.txt`).
+The control room fonts, Barlow Condensed and JetBrains Mono, are under the SIL Open Font License (see `public/regie/polices/`).

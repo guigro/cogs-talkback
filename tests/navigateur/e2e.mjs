@@ -13,8 +13,18 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'talkback-e2e-'));
 const ENVOI = process.argv[2] || tmp;
 fs.writeFileSync(path.join(tmp, 'config.json'), JSON.stringify({ groupes: { 'Tout l’étage': ['Salle Labo', 'Salle Coffre'] } }));
 
+// Faux projet COGS « ouvert » : Lab Room (sera simulé) et Vault Room (éteint), tous deux avec Talkback.
+const projet = path.join(tmp, 'Jeu', 'Jeu.cogs');
+for (const d of ['labo', 'coffre']) {
+  fs.mkdirSync(path.join(tmp, 'Jeu', 'client_content', d), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'Jeu', 'client_content', d, 'talkback.js'), '//');
+}
+const mm = (nom, serial, dir) => [nom, { type: 'media_master', assignment: { type: 'remote', serial }, content: { type: 'custom', directoryName: dir, config: {} } }];
+fs.writeFileSync(projet, JSON.stringify({ clients: [mm('Lab Room', 'S1', 'labo'), mm('Vault Room', 'S2', 'coffre')] }));
+fs.writeFileSync(path.join(tmp, 'preferences.json'), JSON.stringify({ autoLoadProjectFile: projet }));
+
 const relais = spawn(process.execPath, [path.join(PROJET, 'relay/server.js')], {
-  env: { ...process.env, PORT: '12180', TALKBACK_CONFIG: path.join(tmp, 'config.json'), TALKBACK_ENREGISTREMENTS: path.join(tmp, 'enr') },
+  env: { ...process.env, PORT: '12180', TALKBACK_CONFIG: path.join(tmp, 'config.json'), TALKBACK_ENREGISTREMENTS: path.join(tmp, 'enr'), TALKBACK_COGS_PREFERENCES: path.join(tmp, 'preferences.json'), TALKBACK_RENOMMAGES: path.join(tmp, 'noms.json') },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 await new Promise((ok) => relais.stdout.on('data', (d) => String(d).includes('ready') && ok()));
@@ -97,7 +107,7 @@ try {
   ok(micros.length > 0, `Liste des micros : ${micros.join(', ')}`);
   await regie.waitForSelector('.cible[data-cle="r:Salle Labo"]');
   await regie.waitForSelector('.cible[data-cle="r:Salle Coffre"]');
-  const titres = await regie.$$eval('.cible .titre', (t) => t.map((x) => x.textContent));
+  const titres = await regie.$$eval('.cible:not(.hors-ligne) .titre', (t) => t.map((x) => x.textContent));
   ok(titres.length === 4, `Boutons « Parler à » : ${titres.join(' | ')}`);
   await regie.waitForTimeout(500);
   const niveau = await regie.$eval('#niveau', (n) => n.style.width);
@@ -172,6 +182,42 @@ try {
   await regie.mouse.up();
   ok(srcExistant > 0, `Écran existant : joue la voix en direct (${srcExistant} morceaux programmés), son contenu reste affiché`);
   ok((await ecran.textContent('h1')) === 'My existing escape room screen', 'Écran existant : sa page n’est pas modifiée');
+
+  // ----- vrais noms COGS, salle éteinte, renommer depuis la régie -----
+  const ecranPi = await ctxR.newPage();
+  ecranPi.on('pageerror', (e) => erreursR.push(e.message));
+  await ecranPi.goto('http://127.0.0.1:12099/index.html?serial=S1');
+  await regie.waitForSelector('.cible[data-cle="r:Lab Room"]', { timeout: 15000 });
+  ok(true, 'Écran avec ?serial=S1 : la régie affiche son nom COGS « Lab Room »');
+  await ecranPi.waitForFunction(() => document.getElementById('text').textContent.includes('Lab Room'), null, { timeout: 5000 });
+  ok(true, `L’écran affiche aussi son nom COGS : « ${await ecranPi.textContent('#text')} »`);
+  const horsLigne = await regie.$$eval('.cible.hors-ligne .titre', (t) => t.map((x) => x.textContent));
+  ok(horsLigne.includes('Vault Room'), `Salle éteinte affichée en grisé : ${horsLigne.join(', ')}`);
+  const badge = await regie.textContent('#etat-projet');
+  ok(/Jeu/.test(badge), `Projet COGS affiché : « ${badge} »`);
+  await regie.click('.tuile:has(.cible[data-cle="r:Lab Room"]) .renommer');
+  await regie.waitForSelector('#fenetre-nom[open]');
+  const aideNom = await regie.textContent('#nom-cogs');
+  await regie.fill('#nom-saisie', 'Laboratoire');
+  await regie.click('#nom-ok');
+  await regie.waitForSelector('.cible[data-cle="r:Laboratoire"]', { timeout: 5000 });
+  const origine = await regie.textContent('.cible[data-cle="r:Laboratoire"] .origine');
+  ok(/Lab Room/.test(origine) && /Lab Room/.test(aideNom), `Renommer : « Laboratoire », la carte rappelle « ${origine} »`);
+  await ecranPi.waitForFunction(() => document.getElementById('text').textContent.includes('Laboratoire'), null, { timeout: 5000 });
+  ok(true, 'L’écran de la salle prend le nouveau nom');
+  ok(JSON.parse(fs.readFileSync(path.join(tmp, 'noms.json'), 'utf8'))['serial:S1'] === 'Laboratoire', 'Le nouveau nom est gardé sur le disque');
+  await regie.screenshot({ path: path.join(ENVOI, 'regie-noms.png'), fullPage: true });
+  // Interrupteur de mode
+  await regie.click('label.position.enregistre');
+  const m1 = await regie.evaluate(() => ({ mode: document.getElementById('interrupteur-mode').dataset.mode, puce: document.getElementById('puce-mode').textContent, aide: document.getElementById('aide-mode').textContent }));
+  await regie.click('label.position.direct');
+  const m2 = await regie.evaluate(() => ({ mode: document.getElementById('interrupteur-mode').dataset.mode, puce: document.getElementById('puce-mode').textContent }));
+  ok(m1.mode === 'enregistre' && m1.puce === 'MESSAGE' && m2.mode === 'direct' && m2.puce === 'EN DIRECT', `Interrupteur : ${m1.puce} (« ${m1.aide} ») puis ${m2.puce}`);
+  // Retour au nom automatique
+  await regie.click('.tuile:has(.cible[data-cle="r:Laboratoire"]) .renommer');
+  await regie.click('#nom-auto');
+  await regie.waitForSelector('.cible[data-cle="r:Lab Room"]', { timeout: 5000 });
+  ok(true, 'Bouton « Nom automatique » : retour à « Lab Room »');
 
   // ----- anglais par défaut, même sur un ordi réglé en français -----
   const ctxEn = await navigateur.newContext({ locale: 'fr-FR', viewport: { width: 1100, height: 900 } });

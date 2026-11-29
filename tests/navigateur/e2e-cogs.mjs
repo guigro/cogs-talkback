@@ -20,7 +20,7 @@ const ok = (cond, texte) => {
 };
 
 const relais = spawn(process.execPath, [path.join(PROJET, 'relay/server.js')], {
-  env: { ...process.env, PORT: '12180', TALKBACK_ENREGISTREMENTS: path.join(tmp, 'enr') },
+  env: { ...process.env, PORT: '12180', TALKBACK_ENREGISTREMENTS: path.join(tmp, 'enr'), TALKBACK_RENOMMAGES: path.join(tmp, 'noms.json') },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 await new Promise((r) => relais.stdout.on('data', (d) => String(d).includes('ready') && r()));
@@ -70,6 +70,10 @@ try {
   const cle = `r:${NOM}`;
   await regie.waitForSelector(`.cible[data-cle="${cle}"]`, { timeout: 5000 });
   ok(true, `La régie voit « ${NOM} » dans ses boutons`);
+  const vu = await regie.evaluate((n) => window.talkbackRegie.etat.recepteurs.find((r) => r.nom === n), NOM);
+  ok(vu.origineNom === 'cogs' && vu.cle === `sim:${NOM}`, `Nom pris dans le projet COGS ouvert (origine : ${vu.origineNom}, identité : ${vu.cle})`);
+  const projetVu = await regie.textContent('#etat-projet');
+  ok(/talkback-test/.test(projetVu), `La régie montre le projet COGS ouvert : « ${projetVu} »`);
 
   // direct
   const avant = cogsWs.envois.length;

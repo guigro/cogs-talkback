@@ -64,12 +64,11 @@
       const c = (cogs && cogs.config) || {};
       const address = (options.relayAddress || c['Relay address'] || '').trim() || location.hostname || 'localhost';
       const port = options.relayPort || c['Relay port'] || DEFAULT_PORT;
-      const name =
-        (options.name || c['Talkback name'] || '').trim() ||
-        params.get('name') ||
-        'Media Master ' + (params.get('local_id') || address);
+      // A name set on purpose wins. Otherwise the relay uses the Media Master name from the COGS project.
+      const chosen = (options.name || c['Talkback name'] || '').trim();
+      const name = chosen || params.get('name') || 'Media Master ' + (params.get('serial') || params.get('local_id') || address);
       const volume = options.volume ?? (c['Volume'] ?? 100) / 100;
-      return { relayUrl: 'http://' + address + ':' + port, name, volume };
+      return { relayUrl: 'http://' + address + ':' + port, name, chosen: !!chosen, volume };
     };
 
     function publish(engineState) {
@@ -78,7 +77,7 @@
         soundEnabled: !!engineState.sonActif,
         playing: engineState.enCours === 'direct' ? 'live' : engineState.enCours ? 'message' : null,
         relayUrl: receiver ? receiver.relais : settings().relayUrl,
-        name: receiver ? receiver.nom : settings().name,
+        name: receiver ? receiver.nomAffiche || receiver.nom : settings().name,
       };
       lastState = st;
       if (cogs && cogs.isConnected) {
@@ -107,7 +106,7 @@
           location.reload(); // relay moved: start over cleanly
           return;
         }
-        receiver.changerNom(s.name);
+        receiver.changerNom(s.name, s.chosen);
         receiver.changerVolume(s.volume);
         return;
       }
@@ -122,7 +121,7 @@
         }
       }
       const latest = settings();
-      receiver = new window.TalkbackRecepteur({ relais: latest.relayUrl, nom: latest.name, surEtat: publish });
+      receiver = new window.TalkbackRecepteur({ relais: latest.relayUrl, nom: latest.name, nomChoisi: latest.chosen, surEtat: publish });
       receiver.changerVolume(latest.volume);
       applyOutput();
       receiver.demarrer();
@@ -161,7 +160,7 @@
       },
       setName(name) {
         options.name = name;
-        if (receiver) receiver.changerNom(name);
+        if (receiver) receiver.changerNom(name, true);
       },
       get state() {
         return lastState;
