@@ -95,7 +95,8 @@ way, the voice plays on the audio output chosen for the Media Master in COGS.
 - **Convert** adds Talkback to a screen, in place, so nothing changes in COGS. A full copy of the screen is
   made first, in the `talkback-backups` folder of the project. **Undo** puts the original back (the
   converted version is kept aside, nothing is ever deleted). Reload the screen on the Media Masters after.
-- **Another folder**: analyse and convert any folder (paste its path, or Browse).
+- **Another folder**: analyse and convert any folder (paste its path, or Browse). In the desktop app, you
+  can also drop the folder anywhere on the window.
 - The Screens tab works only on the COGS computer itself: other devices of the network cannot read or
   change your files.
 - **Compiled screens** (React, Vite...), two ways:
