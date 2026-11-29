@@ -5,7 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const R = window.talkbackRegie;
   const t = (cle, v) => R.t(cle, v);
-  const etat = { donnees: null, resultat: null, messages: new Map(), dossiers: null, occupe: false, overlays: new Map() };
+  const etat = { donnees: null, resultat: null, messages: new Map(), dossiers: null, occupe: false, overlays: new Map(), sources: new Map(), choixDossier: null };
 
   // ---------- onglets ----------
   function ouvrirOnglet(nom, memoriser = true) {
@@ -75,8 +75,8 @@
       b.addEventListener('click', () => agir(action, ec));
       actions.append(b);
     };
-    if (ec.statut === 'convertible') {
-      // Option : image à l'écran pendant que la régie parle (réglable ensuite dans COGS)
+    // Option : image à l'écran pendant que la régie parle (réglable ensuite dans COGS)
+    const ajouterChoixOverlay = () => {
       const choix = el('label', 'choix-overlay');
       choix.append(el('span', null, t('overlayALaConversion')));
       const sel = el('select');
@@ -93,18 +93,41 @@
       voir.href = '/overlays/';
       voir.target = '_blank';
       actions.append(choix, voir);
+    };
+    if (ec.statut === 'convertible') {
+      ajouterChoixOverlay();
       bouton('convertir', 'principal', 'convertir');
+    }
+    if (ec.statut === 'compile' || ec.statut === 'manuel') {
+      ajouterChoixOverlay();
+      bouton(ec.statut === 'compile' ? 'sansSources' : 'sansChangerCode', 'principal', 'convertir-sans-sources');
+      if (ec.statut === 'compile') {
+        const b = el('button', 'secondaire', t('depuisSources'));
+        b.type = 'button';
+        b.dataset.action = 'choisir-source';
+        b.disabled = etat.occupe;
+        b.addEventListener('click', () => choisirSource(ec));
+        actions.append(b);
+      }
     }
     if (ec.statut === 'maj') bouton('mettreAJour', 'principal', 'mettre-a-jour');
     if (ec.annulable) bouton('annulerConversion', 'secondaire', 'annuler');
     if (ec.sauvegardes && ec.sauvegardes.length) actions.append(el('span', 'nb-sauvegardes', t('sauvegardesN', { n: ec.sauvegardes.length })));
     if (actions.children.length) c.append(actions);
+    if (ec.statut === 'compile') c.append(el('p', 'aide', t('aideDeuxFacons')));
+
+    const s = etat.sources.get(ec.chemin);
+    if (s) c.append(panneauSource(ec, s));
 
     const m = etat.messages.get(ec.chemin);
     if (m) {
       const boite = el('div', 'message-ecran ' + (m.ok ? 'ok' : 'ko'));
       for (const ligne of m.lignes) boite.append(el('p', null, ligne));
       if (m.manuel) boite.append(el('pre', 'code', m.manuel.join('\n')));
+      if (m.journal) {
+        boite.append(el('p', null, t('journalCompilation')));
+        boite.append(el('pre', 'code journal-compilation', m.journal));
+      }
       c.append(boite);
     }
     return c;
@@ -131,7 +154,7 @@
     etat.occupe = false;
     if (r.ok) {
       const lignes = [];
-      if (action === 'convertir') lignes.push(t('convertiOk', { chemin: r.sauvegarde }));
+      if (action === 'convertir' || action === 'convertir-sans-sources') lignes.push(t('convertiOk', { chemin: r.sauvegarde }));
       if (action === 'mettre-a-jour') lignes.push(t('majOk', { chemin: r.sauvegarde }));
       if (action === 'annuler') lignes.push(t('annuleOk', { chemin: r.misDeCote }));
       for (const a of r.avertissements || []) lignes.push(t('a_' + a));
@@ -141,6 +164,80 @@
       remplacer(r.ecran);
     } else {
       etat.messages.set(ec.chemin, { ok: false, lignes: [r.message || t('erreurReseau')], manuel: r.manuel ? r.manuel.lignes : null });
+    }
+    if (etat.donnees) await charger();
+    dessiner();
+  }
+
+  // ---------- écrans compilés : depuis les sources ----------
+  async function ouvrirNavigateur(depart, surChoix) {
+    etat.choixDossier = surChoix;
+    await naviguer(depart || null);
+    if (!etat.dossiers) await naviguer(null);
+    $('fenetre-dossiers').showModal();
+  }
+  function choisirSource(ec) {
+    ouvrirNavigateur(etat.sources.get(ec.chemin)?.source || null, (source) => analyserSourcePour(ec, source));
+  }
+  async function analyserSourcePour(ec, source) {
+    etat.sources.set(ec.chemin, { source, analyse: null, enCours: true });
+    dessiner();
+    const r = await api('/api/ecrans/source/analyser', { chemin: ec.chemin, source });
+    etat.sources.set(ec.chemin, { source, analyse: r.ok ? r : null, erreur: r.ok ? null : r.message });
+    dessiner();
+  }
+  function panneauSource(ec, s) {
+    const p = el('div', 'panneau-source');
+    p.append(el('p', 'raison', t('sourceChoisie', { chemin: s.source })));
+    if (s.enCours) {
+      p.append(el('p', 'raison', t('enCours')));
+      return p;
+    }
+    if (s.erreur) {
+      p.append(el('p', 'message-ecran ko', s.erreur));
+      return p;
+    }
+    const a = s.analyse;
+    if (a.commande) p.append(el('p', 'chemin', t('sourceCommande', { commande: a.commande })));
+    if (a.manque.length) {
+      p.append(el('p', 'raison', t('sourceManque')));
+      for (const m of a.manque) {
+        p.append(el('p', 'raison manque', '• ' + m.texte));
+        if (m.commande) p.append(el('pre', 'code', m.commande));
+      }
+    } else p.append(el('p', 'raison', t('sourcePrete')));
+    const ligne = el('div', 'ligne actions');
+    const reessayer = el('button', 'secondaire', t('reessayer'));
+    reessayer.type = 'button';
+    reessayer.addEventListener('click', () => analyserSourcePour(ec, s.source));
+    ligne.append(reessayer);
+    if (a.pret) {
+      const go = el('button', 'principal', t('compilerEtRemplacer'));
+      go.type = 'button';
+      go.dataset.action = 'source-convertir';
+      go.disabled = etat.occupe;
+      go.addEventListener('click', () => compilerDepuisSource(ec, s.source));
+      ligne.append(go);
+    }
+    p.append(ligne);
+    return p;
+  }
+  async function compilerDepuisSource(ec, source) {
+    etat.occupe = true;
+    etat.messages.set(ec.chemin, { ok: true, lignes: [t('compilationEnCours')] });
+    dessiner();
+    const r = await api('/api/ecrans/source/convertir', { chemin: ec.chemin, source, overlay: etat.overlays.get(ec.chemin) || 'None' });
+    etat.occupe = false;
+    if (r.ok) {
+      const lignes = [t('recompileOk', { chemin: r.sauvegarde, copie: r.copieSources })];
+      if (r.ecran.mediaMasters.length) lignes.push(t('rechargement'));
+      etat.messages.set(ec.chemin, { ok: true, lignes, journal: r.journal });
+      etat.sources.delete(ec.chemin);
+      remplacer(r.ecran);
+    } else {
+      const lignes = [r.message || t('erreurReseau')];
+      for (const m of r.manque || []) lignes.push('• ' + m.texte + (m.commande ? ' ' + m.commande : ''));
+      etat.messages.set(ec.chemin, { ok: false, lignes, journal: r.journal });
     }
     if (etat.donnees) await charger();
     dessiner();
@@ -195,17 +292,12 @@
       ul.append(li);
     }
   }
-  $('dossier-parcourir').addEventListener('click', async () => {
-    const saisi = $('dossier-saisie').value.trim();
-    await naviguer(saisi || null);
-    if (!etat.dossiers) await naviguer(null);
-    $('fenetre-dossiers').showModal();
-  });
+  $('dossier-parcourir').addEventListener('click', () => ouvrirNavigateur($('dossier-saisie').value.trim(), analyserDossier));
   $('dossiers-parent').addEventListener('click', () => etat.dossiers && etat.dossiers.parent && naviguer(etat.dossiers.parent));
   $('dossiers-annuler').addEventListener('click', () => $('fenetre-dossiers').close());
   $('dossiers-choisir').addEventListener('click', () => {
     $('fenetre-dossiers').close();
-    if (etat.dossiers) analyserDossier(etat.dossiers.chemin);
+    if (etat.dossiers && etat.choixDossier) etat.choixDossier(etat.dossiers.chemin);
   });
 
   // ---------- écran prêt à l'emploi ----------

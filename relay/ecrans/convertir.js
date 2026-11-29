@@ -117,6 +117,50 @@ export function convertir(chemin, o) {
   return { ecran: analyser(chemin, { versionKit: o.versionKit }), sauvegarde, ajoutes, avertissements, rechargement: true };
 }
 
+const BALISES_AUTO = '<script src="talkback.js"></script><script>window.TalkbackReceiver && window.TalkbackReceiver.autoAttach();</script>';
+
+/** Place le kit en tout début de <head>, avant le code de l'appli, pour qu'il voie sa connexion COGS. */
+export function ajouterBalisesAuto(html) {
+  const tete = /<head\b[^>]*>/i.exec(html);
+  if (!tete) return null;
+  let pos = tete.index + tete[0].length;
+  const charset = /^\s*<meta\s+charset[^>]*>/i.exec(html.slice(pos)); // le charset doit rester en premier
+  if (charset) pos += charset[0].length;
+  return html.slice(0, pos) + BALISES_AUTO + html.slice(pos);
+}
+
+/**
+ * Sans les sources : Talkback se branche sur la connexion COGS que l'écran ouvre déjà.
+ * Marche pour une appli compilée, et pour une page où l'attache est introuvable.
+ * Si l'écran est recompilé et recopié depuis ses sources, il faudra reconvertir.
+ */
+export function convertirSansSources(chemin, o) {
+  const a = analyser(chemin, { versionKit: o.versionKit });
+  if (a.statut === 'pret' || a.statut === 'maj') throw new Refus('deja-pret', 'This screen already has Talkback.');
+  if (!['compile', 'manuel', 'inconnu', 'convertible'].includes(a.statut)) throw new Refus(a.statut, 'This folder cannot be converted.', { raisons: a.raisons });
+  const manifeste = lireManifeste(chemin);
+  if (!manifeste) throw new Refus('pas-cogs', 'This folder is not a COGS custom content.');
+  const indexHtml = path.join(chemin, 'index.html');
+  const html = fs.readFileSync(indexHtml, 'utf8');
+  const nouveau = ajouterBalisesAuto(html);
+  if (!nouveau) throw new Refus('sans-head', 'The page has no <head> section, Talkback cannot be placed before the app.');
+  const { contenu, ajoutes, volumeExistant } = fusionner(manifeste.contenu, o.port, o.overlay);
+  const sauvegarde = sauvegarder(chemin, 'convert-auto');
+  try {
+    fs.copyFileSync(o.kit, path.join(chemin, 'talkback.js'));
+    fs.writeFileSync(indexHtml, nouveau);
+    ecrireManifeste(manifeste, contenu);
+  } catch (e) {
+    restaurer(chemin);
+    throw new Refus('ecriture-impossible', `The screen could not be changed (${e.message}). It was put back as it was.`);
+  }
+  const avertissements = ['reconvertir-apres-compilation'];
+  if (volumeExistant) avertissements.push('volume-existant');
+  if (manifeste.commentaires) avertissements.push('commentaires-perdus');
+  if (/http-equiv\s*=\s*["']Content-Security-Policy/i.test(html)) avertissements.push('csp');
+  return { ecran: analyser(chemin, { versionKit: o.versionKit }), sauvegarde, ajoutes, avertissements, rechargement: true };
+}
+
 /** Remplace seulement talkback.js par la version du relais. */
 export function mettreAJour(chemin, o) {
   const a = analyser(chemin, { versionKit: o.versionKit });

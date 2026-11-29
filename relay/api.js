@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { analyser } from './ecrans/analyse.js';
-import { convertir, mettreAJour, annuler, Refus } from './ecrans/convertir.js';
+import { convertir, convertirSansSources, mettreAJour, annuler, Refus } from './ecrans/convertir.js';
+import { analyserSource, convertirDepuisSources } from './ecrans/source.js';
 import { listerSauvegardes } from './ecrans/sauvegarde.js';
 import { fabriquerZip, fichiersDuDossier } from './ecrans/zip.js';
 import { contenusCustom } from './projet-cogs.js';
@@ -158,6 +159,12 @@ More: https://github.com/guigro/cogs-talkback
           return repondre(res, 200, enrichir(analyser(chemin, { versionKit: o.versionKit }), utilisateurs(chemin)));
         case '/api/ecrans/convertir':
           return repondre(res, 200, avecUtilisateurs(convertir(chemin, { ...options(), overlay: typeof corps.overlay === 'string' ? corps.overlay : 'None' })));
+        case '/api/ecrans/convertir-sans-sources':
+          return repondre(res, 200, avecUtilisateurs(convertirSansSources(chemin, { ...options(), overlay: typeof corps.overlay === 'string' ? corps.overlay : 'None' })));
+        case '/api/ecrans/source/analyser':
+          return repondre(res, 200, analyserSource(cheminValide(corps.source)));
+        case '/api/ecrans/source/convertir':
+          return repondre(res, 200, avecUtilisateurs(await convertirDepuisSources(chemin, cheminValide(corps.source), { ...options(), overlay: typeof corps.overlay === 'string' ? corps.overlay : 'None' })));
         case '/api/ecrans/mettre-a-jour':
           return repondre(res, 200, avecUtilisateurs(mettreAJour(chemin, options())));
         case '/api/ecrans/annuler':
@@ -173,6 +180,8 @@ More: https://github.com/guigro/cogs-talkback
         ...(e.manuel ? { manuel: e.manuel } : {}),
         ...(e.raisons ? { raisons: e.raisons } : {}),
         ...(e.fichier ? { fichier: e.fichier } : {}),
+        ...(e.manque ? { manque: e.manque } : {}),
+        ...(e.journal ? { journal: e.journal } : {}),
       });
     }
   }

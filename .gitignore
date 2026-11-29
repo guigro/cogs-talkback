@@ -14,3 +14,4 @@ propositions/
 specs/
 *.log
 .env*
+tests/fixtures/sources/appli/build/

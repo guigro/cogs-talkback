@@ -155,3 +155,81 @@ test('attache : parenthèses et chaînes dans l’appel', () => {
   const t = "const c = new CogsConnection({ name: 'a)b', x: f(1) }, 2)\nnext();";
   assert.equal(ajouterAttache(t, 'c'), "const c = new CogsConnection({ name: 'a)b', x: f(1) }, 2)\nwindow.TalkbackReceiver && window.TalkbackReceiver.attach(c); // COGS Talkback\nnext();");
 });
+
+// ---------- écrans compilés ----------
+import { convertirSansSources } from '../relay/ecrans/convertir.js';
+import { analyserSource, convertirDepuisSources, environnement } from '../relay/ecrans/source.js';
+
+test('sans les sources : Talkback placé en tête de page, avant l’appli, puis Annuler à l’identique', () => {
+  const avant = empreinte(ecran('compile-cra'));
+  const r = convertirSansSources(ecran('compile-cra'), { ...O, overlay: 'Badge' });
+  assert.equal(r.ecran.statut, 'pret');
+  assert.equal(r.ecran.mode, 'auto');
+  const html = fs.readFileSync(path.join(ecran('compile-cra'), 'index.html'), 'utf8');
+  assert.ok(html.startsWith('<!doctype html><html lang="en"><head><meta charset="utf-8"/><script src="talkback.js"></script><script>window.TalkbackReceiver && window.TalkbackReceiver.autoAttach();</script><title>'), html.slice(0, 220));
+  assert.ok(html.indexOf('autoAttach') < html.indexOf('static/js/main'), 'le kit passe avant le code de l’appli');
+  const m = lireManifeste(ecran('compile-cra'));
+  assert.equal(m.contenu.config.find((c) => c.name === 'Voice overlay').value.default, 'Badge');
+  assert.ok(r.avertissements.includes('reconvertir-apres-compilation'));
+  annuler(ecran('compile-cra'), O);
+  assert.deepEqual(empreinte(ecran('compile-cra')), avant);
+});
+
+test('sans les sources : marche aussi pour une page où la ligne d’attache est ambiguë', () => {
+  const html = path.join(ecran('simple'), 'index.html');
+  fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace('cogs.addEventListener', 'const b = new COGS.CogsConnection(manifest);\n      cogs.addEventListener'));
+  assert.equal(analyser(ecran('simple'), { versionKit: O.versionKit }).statut, 'manuel');
+  assert.equal(convertirSansSources(ecran('simple'), O).ecran.statut, 'pret');
+});
+
+function copieSource() {
+  const src = path.join(projet, 'sources', 'appli');
+  fs.cpSync(path.join(EXEMPLES, '..', 'sources', 'appli'), src, { recursive: true });
+  return src;
+}
+
+test('sources : analyse (outil, commande, page, manifeste) et ce qui manque', () => {
+  const src = copieSource();
+  const a = analyserSource(src);
+  assert.equal(a.pret, true, JSON.stringify(a.manque));
+  assert.equal(a.commande, 'npm run build');
+  assert.equal(a.page, path.join(src, 'public', 'index.html'));
+  assert.deepEqual(a.manifestes, [path.join(src, 'public', 'cogs-plugin-manifest.js')]);
+  const sansOutils = analyserSource(src, { env: { PATH: path.join(projet, 'vide') } });
+  assert.equal(sansOutils.pret, false);
+  assert.equal(sansOutils.manque[0].code, 'sans-node');
+  assert.match(sansOutils.manque[0].commande, /nodejs\.org/);
+  const pkg = path.join(src, 'package.json');
+  fs.writeFileSync(pkg, JSON.stringify({ name: 'x', dependencies: { react: '18' }, scripts: { build: 'node build.js' } }));
+  const sansDeps = analyserSource(src);
+  assert.ok(sansDeps.manque.some((m) => m.code === 'sans-dependances' && m.commande.endsWith('npm install')));
+  assert.equal(analyserSource(path.join(projet, 'Jeu')).manque[0].code, 'sans-package');
+});
+
+test('sources : Talkback ajouté aux sources, compilation, écran remplacé (avec sauvegardes)', async () => {
+  const src = copieSource();
+  const r = await convertirDepuisSources(ecran('compile-cra'), src, { ...O, overlay: 'Signal' }, { env: environnement() });
+  assert.equal(r.ecran.statut, 'pret');
+  assert.equal(r.ecran.mode, 'auto');
+  assert.match(fs.readFileSync(path.join(src, 'public', 'index.html'), 'utf8'), /<script src="\.\/talkback\.js"><\/script>/);
+  assert.ok(fs.existsSync(path.join(src, 'public', 'talkback.js')));
+  assert.equal(lireManifeste(path.join(src, 'public')).contenu.config.find((c) => c.name === 'Voice overlay').value.default, 'Signal');
+  const page = fs.readFileSync(path.join(ecran('compile-cra'), 'index.html'), 'utf8');
+  assert.match(page, /<script src="\.\/talkback\.js"><\/script>/);
+  assert.ok(page.indexOf('autoAttach') < page.indexOf('static/js/main.'));
+  assert.ok(lireManifeste(ecran('compile-cra')).contenu.state.some((s) => s.name === 'Voice playing'));
+  assert.ok(fs.existsSync(path.join(r.copieSources, 'public', 'index.html')), 'copie des sources modifiées');
+  assert.ok(r.sauvegarde.includes('compile-cra-backup-'));
+  assert.match(r.journal, /Compiled successfully/);
+});
+
+test('sources : compilation ratée, rien ne change (ni les sources, ni l’écran)', async () => {
+  const src = copieSource();
+  fs.writeFileSync(path.join(src, 'ECHOUER'), '1');
+  const avantSrc = empreinte(src);
+  const avantEcran = empreinte(ecran('compile-cra'));
+  await assert.rejects(convertirDepuisSources(ecran('compile-cra'), src, O, { env: environnement() }), (e) => e.code === 'compilation-echouee' && /failed on purpose/.test(e.journal));
+  assert.deepEqual(empreinte(src), avantSrc);
+  assert.deepEqual(empreinte(ecran('compile-cra')), avantEcran);
+  await assert.rejects(convertirDepuisSources(ecran('compile-cra'), src, O, { env: { PATH: path.join(projet, 'vide') } }), (e) => e.code === 'source-pas-prete' && e.manque[0].code === 'sans-node');
+});

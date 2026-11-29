@@ -1,7 +1,7 @@
 /*
  * COGS Talkback: drop-in receiver for any COGS custom Media Master content.
  * https://github.com/guigro/cogs-talkback (MIT)
- * TALKBACK_KIT_VERSION 1.2.0
+ * TALKBACK_KIT_VERSION 1.3.0
  *
  * Usage, in your custom content, after creating your CogsConnection:
  *
@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.2.0'; // keep in sync with TALKBACK_KIT_VERSION above
+  const VERSION = '1.3.0'; // keep in sync with TALKBACK_KIT_VERSION above
   const DEFAULT_PORT = 12180;
   const RETRY_MS = 5000;
 
@@ -97,6 +97,7 @@
   }
 
   function declared(cogs, kind, name) {
+    if (cogs && cogs.assumeDeclared) return true; // autoAttach: entries added to the manifest by the converter
     const m = cogs && cogs.manifest;
     if (!m) return false;
     if (kind === 'state') return (m.state || []).some((s) => s.name === name);
@@ -270,6 +271,80 @@
     return api;
   }
 
+  /**
+   * For screens whose code cannot be changed (compiled apps): call this in <head>, before the app loads.
+   * Talkback listens to the connection the app opens to COGS, reads its settings and audio output,
+   * and sends the Talkback states and events on that same connection.
+   */
+  const COGS_PATH = /\/(client|simulator|local|display)\//;
+  function autoAttach(options = {}) {
+    if (window.__talkbackAuto) return window.__talkbackAuto;
+    const conn = new EventTarget();
+    let ws = null;
+    let outputs = [];
+    conn.config = {};
+    conn.mediaConfig = null;
+    conn.manifest = null;
+    conn.assumeDeclared = options.assumeDeclared !== false;
+    Object.defineProperty(conn, 'isConnected', { get: () => !!ws && ws.readyState === 1 });
+    conn.setState = (updates) => conn.isConnected && ws.send(JSON.stringify({ updates }));
+    conn.sendEvent = (key, value) => conn.isConnected && ws.send(JSON.stringify({ event: { key, value } }));
+    conn.getAudioSinkId = (label) => (label ? (outputs.find((o) => o.label === label) || {}).deviceId : '');
+    const listOutputs = () =>
+      navigator.mediaDevices && navigator.mediaDevices.enumerateDevices
+        ? navigator.mediaDevices.enumerateDevices().then((d) => {
+            outputs = d.filter((x) => x.kind === 'audiooutput');
+            conn.dispatchEvent(new Event('mediaConfig'));
+          }).catch(() => {})
+        : null;
+    listOutputs();
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', listOutputs);
+
+    function watch(s) {
+      ws = s;
+      s.addEventListener('open', () => {
+        conn.config = {};
+        conn.dispatchEvent(new Event('open'));
+      });
+      s.addEventListener('message', (ev) => {
+        if (typeof ev.data !== 'string') return;
+        let p;
+        try {
+          p = JSON.parse(ev.data);
+        } catch (e) {
+          return;
+        }
+        if (p.config) {
+          conn.config = p.config;
+          conn.dispatchEvent(new Event('config'));
+        } else if (p.event && p.event.key) {
+          const e = new Event('event');
+          e.name = p.event.key;
+          e.value = p.event.value;
+          conn.dispatchEvent(e);
+        } else if (p.message && p.message.type === 'media_config_update') {
+          conn.mediaConfig = p.message;
+          conn.dispatchEvent(new Event('mediaConfig'));
+        }
+      });
+    }
+    const Native = window.WebSocket;
+    function Watched(url, protocols) {
+      const s = protocols === undefined ? new Native(url) : new Native(url, protocols);
+      try {
+        if (COGS_PATH.test(new URL(url, location.href).pathname)) watch(s);
+      } catch (e) {
+        /* not a URL we know */
+      }
+      return s;
+    }
+    Watched.prototype = Native.prototype;
+    for (const k of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) Watched[k] = Native[k];
+    window.WebSocket = Watched;
+    window.__talkbackAuto = attach(conn, options);
+    return window.__talkbackAuto;
+  }
+
   /** Show an overlay design without connecting to anything (preview pages). */
   function preview(design, text, playing = 'live') {
     if (!OVERLAYS.includes(design)) return null;
@@ -280,5 +355,5 @@
     return el;
   }
 
-  window.TalkbackReceiver = { attach, preview, overlays: OVERLAYS.slice(), version: VERSION };
+  window.TalkbackReceiver = { attach, autoAttach, preview, overlays: OVERLAYS.slice(), version: VERSION };
 })();

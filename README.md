@@ -54,16 +54,27 @@ way, the voice plays on the audio output chosen for the Media Master in COGS.
 ### The Screens tab
 
 - It lists the custom contents used by the Media Masters of your COGS project, with a status for each:
-  "Talkback ready", "Can be converted", "Needs two lines by hand", "Compiled app: source needed",
-  "Not a COGS screen".
+  "Talkback ready", "Can be converted", "Compiled app", "Not a COGS screen".
 - **Convert** adds Talkback to a screen, in place, so nothing changes in COGS. A full copy of the screen is
   made first, in the `talkback-backups` folder of the project. **Undo** puts the original back (the
   converted version is kept aside, nothing is ever deleted). Reload the screen on the Media Masters after.
 - **Another folder**: analyse and convert any folder (paste its path, or Browse).
 - The Screens tab works only on the COGS computer itself: other devices of the network cannot read or
   change your files.
-- Compiled screens (React, Vite...) need their source folder: this comes in the next version. Until then,
-  follow option B below in your source.
+- **Compiled screens** (React, Vite...), two ways:
+  - **Add without the source**: Talkback is placed before the app in its page and listens to the
+    connection the app opens to COGS (settings, audio output, states and events). Works right away,
+    nothing to install. If you rebuild the screen from its source and copy it again, convert it again
+    (the tab shows it).
+  - **From the source folder**: choose the source folder; Talkback is added to the source (kit in
+    `public/`, two tags in the page, manifest entries) and the screen is rebuilt with the project's own
+    `build` command, then put in place after a backup. Talkback then stays in every future build. Needs
+    Node.js and the project dependencies on the COGS computer: if something is missing, the tab says
+    exactly what to install or run, and nothing is changed. A copy of the changed source files is kept
+    next to the source folder.
+- **Voice overlay**: when converting, choose what the screen shows while you talk (nothing, Signal,
+  Terminal, Badge, Alert; see http://localhost:12180/overlays/). It can be changed later in COGS with the
+  "Voice overlay" and "Overlay text" settings.
 
 ### Option A: the ready-made Talkback screen
 
@@ -103,7 +114,9 @@ script file, copy `cogs-client.js` too.
 <script src="talkback.js"></script>
 ```
 
-**Step 3: one line** after you create your COGS connection:
+**Step 3: one line** after you create your COGS connection (or, if you cannot reach that line, call
+`TalkbackReceiver.autoAttach()` in a script placed in `<head>` before your app: it finds the connection
+by itself):
 
 ```js
 const cogs = new COGS.CogsConnection(manifest); // your existing code

@@ -232,3 +232,7 @@ button.petit { padding: 4px 10px; font-size: 12px; }
 .choix-overlay { display: flex; align-items: center; gap: 8px; font: 600 14px var(--cond); letter-spacing: 0.04em; }
 .choix-overlay select { flex: none; padding: 7px 8px; }
 a.lien { color: var(--bleu); font: 400 12px var(--mono); text-underline-offset: 3px; }
+.panneau-source { display: grid; gap: 6px; margin-top: 6px; padding: 10px 12px; border-radius: 8px; background: #0f0e0d; border: 1px dashed var(--bord); }
+.panneau-source .manque { color: var(--ambre); }
+pre.journal-compilation { max-height: 220px; overflow: auto; color: var(--doux); }
+.ecran > .aide { margin: 0; }

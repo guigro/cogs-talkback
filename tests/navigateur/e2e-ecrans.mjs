@@ -18,8 +18,15 @@ const jeu = path.join(tmp, 'Jeu');
 const contenus = path.join(jeu, 'client_content');
 fs.cpSync(path.join(PROJET, 'tests/fixtures/ecrans'), contenus, { recursive: true });
 for (const d of ['simple', 'js-manifeste']) fs.copyFileSync(path.join(NEUTRE, 'cogs-client.js'), path.join(contenus, d, 'cogs-client.js'));
+// Un vrai écran compilé (avec le SDK COGS dedans), et ses sources rangées dans le projet.
+const sources = path.join(jeu, 'sources', 'appli');
+fs.cpSync(path.join(PROJET, 'tests/fixtures/sources/appli'), sources, { recursive: true });
+fs.copyFileSync(path.join(NEUTRE, 'cogs-client.js'), path.join(sources, 'src', 'cogs-client.js'));
+execFileSync(process.execPath, ['build.js'], { cwd: sources });
+fs.cpSync(path.join(sources, 'build'), path.join(contenus, 'compile-reel'), { recursive: true });
+fs.cpSync(path.join(sources, 'build'), path.join(contenus, 'compile-source'), { recursive: true });
 const mm = (nom, serial, dir) => [nom, { type: 'media_master', assignment: { type: 'remote', serial }, content: { type: 'custom', directoryName: dir, config: {} } }];
-fs.writeFileSync(path.join(jeu, 'Jeu.cogs'), JSON.stringify({ clients: [mm('Lab', 'A1', 'simple'), mm('Vault', 'A2', 'js-manifeste'), mm('Lobby', 'A3', 'compile-cra'), mm('Hall', 'A4', 'simple')] }));
+fs.writeFileSync(path.join(jeu, 'Jeu.cogs'), JSON.stringify({ clients: [mm('Lab', 'A1', 'simple'), mm('Vault', 'A2', 'js-manifeste'), mm('Lobby', 'A3', 'compile-cra'), mm('Hall', 'A4', 'simple'), mm('Archive', 'A5', 'compile-reel'), mm('Studio', 'A6', 'compile-source')] }));
 fs.writeFileSync(path.join(tmp, 'preferences.json'), JSON.stringify({ autoLoadProjectFile: path.join(jeu, 'Jeu.cogs') }));
 const empreinte = (d) => execFileSync('/bin/sh', ['-c', `cd "${d}" && find . -type f | sort | xargs shasum`]).toString();
 const avantSimple = empreinte(path.join(contenus, 'simple'));
@@ -32,6 +39,8 @@ await new Promise((ok) => relais.stdout.on('data', (d) => String(d).includes('re
 const statique = (dossier, port) => spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '-d', dossier], { stdio: 'ignore' });
 const serveurEcran = statique(path.join(contenus, 'simple'), 12098);
 const serveurNeutre = statique(NEUTRE, 12099);
+const serveurCompile = statique(path.join(contenus, 'compile-reel'), 12096);
+const serveurSource = statique(path.join(contenus, 'compile-source'), 12095 + 100);
 await new Promise((r) => setTimeout(r, 800));
 
 const resultats = [];
@@ -48,6 +57,33 @@ const requete = (methode, chemin, entetes = {}, corps = '') =>
     r.end(corps);
   });
 
+// Faux COGS : remplace la connexion de l'écran vers COGS, garde les vraies connexions vers le relais.
+function fauxCogs() {
+  window.__envoyesACogs = [];
+  const Vrai = window.WebSocket;
+  window.WebSocket = function (url, ...r) {
+    if (!/\/(client|simulator|local)\//.test(url)) return new Vrai(url, ...r);
+    const faux = new EventTarget();
+    faux.readyState = 0;
+    faux.send = (d) => window.__envoyesACogs.push(JSON.parse(d));
+    faux.close = () => {};
+    const livrer = (m) => {
+      const ev = new MessageEvent('message', { data: JSON.stringify(m) });
+      if (faux.onmessage) faux.onmessage(ev);
+      faux.dispatchEvent(ev);
+    };
+    setTimeout(() => {
+      faux.readyState = 1;
+      const ev = new Event('open');
+      if (faux.onopen) faux.onopen(ev);
+      faux.dispatchEvent(ev);
+      window.__cogs = { envoyer: (message) => livrer({ message }), config: (config) => livrer({ config }), evenement: (key) => livrer({ event: { key } }) };
+    }, 50);
+    return faux;
+  };
+  window.WebSocket.OPEN = 1;
+}
+
 const navigateur = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
 const erreurs = [];
 try {
@@ -58,7 +94,7 @@ try {
   await regie.goto('http://localhost:12180/regie/#screens');
   await regie.waitForSelector('.ecran[data-statut]');
   const cartes = await regie.$$eval('#ecrans-liste .ecran', (l) => l.map((c) => ({ nom: c.querySelector('h3').textContent, statut: c.dataset.statut, qui: c.querySelector('.qui').textContent })));
-  ok(cartes.length === 3, `Onglet Screens : ${cartes.map((c) => `${c.nom} (${c.statut})`).join(', ')}`);
+  ok(cartes.length === 5, `Onglet Screens : ${cartes.map((c) => `${c.nom} (${c.statut})`).join(', ')}`);
   ok(cartes.find((c) => c.nom === 'simple')?.qui === 'Used by: Lab, Hall', `Écran partagé par deux Media Masters : « ${cartes.find((c) => c.nom === 'simple')?.qui} »`);
   ok(cartes.find((c) => c.nom === 'compile-cra')?.statut === 'compile', 'Appli compilée reconnue (sources nécessaires)');
   await regie.screenshot({ path: path.join(ENVOI, 'ecrans-avant.png'), fullPage: true });
@@ -129,6 +165,63 @@ try {
   ok(/talkback-receiver\/ecran\.js/.test(contenuZip) && /README\.txt/.test(contenuZip), 'Téléchargement : zip valide avec l’écran et un mode d’emploi');
   await regie.screenshot({ path: path.join(ENVOI, 'ecrans-fin.png'), fullPage: true });
 
+  // ----- écran compilé, sans les sources -----
+  await regie.selectOption('.ecran:has(h3:text-is("compile-reel")) select[data-overlay]', 'Alert');
+  await regie.click('.ecran:has(h3:text-is("compile-reel")) button[data-action="convertir-sans-sources"]');
+  await regie.waitForSelector('#ecrans-liste .ecran:has(h3:text-is("compile-reel"))[data-statut="pret"]', { timeout: 8000 });
+  ok(/listens to its COGS connection/.test(await regie.textContent('#ecrans-liste .ecran:has(h3:text-is("compile-reel")) .raison')), 'Appli compilée convertie sans les sources');
+  const compile = await ctx.newPage();
+  compile.on('pageerror', (e) => erreurs.push('écran compilé: ' + e.message));
+  await compile.addInitScript(fauxCogs);
+  await compile.goto('http://127.0.0.1:12096/index.html');
+  await compile.waitForFunction(() => window.__cogs && window.__app);
+  await compile.evaluate(() => window.__cogs.config({ 'Talkback name': 'Archive room', 'Voice overlay': 'Alert' }));
+  await regie.click('[data-onglet="parler"]');
+  await regie.waitForSelector('.cible[data-cle="r:Archive room"]', { timeout: 15000 });
+  ok((await compile.textContent('#titre')) === 'Compiled app screen', 'L’appli compilée tourne normalement, et Talkback lit ses réglages COGS par sa connexion (« Archive room »)');
+  await compile.waitForFunction(() => window.__talkbackAuto && window.__talkbackAuto.engine);
+  await compile.evaluate(() => window.__talkbackAuto.engine._majEtat({ enCours: 'direct' }));
+  await compile.waitForTimeout(400);
+  const envoyes = await compile.evaluate(() => window.__envoyesACogs);
+  ok(envoyes.some((m) => m.updates && m.updates['Voice playing'] === true) && envoyes.some((m) => m.event && m.event.key === 'Voice received'), 'Talkback envoie « Voice playing » et « Voice received » à COGS sur la connexion de l’appli');
+  ok(await compile.evaluate(() => !!document.querySelector('.tb-ov.tb-alert.tb-on')), 'Overlay « Alert » affiché pendant la voix');
+  await compile.screenshot({ path: path.join(ENVOI, 'compile-overlay.png') });
+  await compile.evaluate(() => window.__talkbackAuto.engine._majEtat({ enCours: null }));
+  await compile.evaluate(() => window.__cogs.evenement('Cut voice'));
+  await compile.close();
+  await regie.click('[data-onglet="ecrans"]');
+
+  // ----- écran compilé, depuis les sources -----
+  await regie.waitForSelector('.ecran:has(h3:text-is("compile-source")) button[data-action="choisir-source"]');
+  await regie.click('.ecran:has(h3:text-is("compile-source")) button[data-action="choisir-source"]');
+  await regie.waitForSelector('#fenetre-dossiers[open]');
+  await regie.click('#dossiers-parent');
+  await regie.waitForFunction(() => document.getElementById('dossiers-courant').textContent.endsWith('Jeu'));
+  await regie.click('#dossiers-liste button.dossier:text-is("sources")');
+  await regie.waitForFunction(() => document.getElementById('dossiers-courant').textContent.endsWith('sources'));
+  await regie.click('#dossiers-liste button.dossier:text-is("appli")');
+  await regie.waitForFunction(() => document.getElementById('dossiers-courant').textContent.endsWith('appli'));
+  await regie.click('#dossiers-choisir');
+  await regie.waitForSelector('.ecran:has(h3:text-is("compile-source")) button[data-action="source-convertir"]', { timeout: 15000 });
+  ok(/npm run build/.test(await regie.textContent('.ecran:has(h3:text-is("compile-source")) .panneau-source')), 'Sources choisies et vérifiées : prêtes à compiler (npm run build)');
+  await regie.screenshot({ path: path.join(ENVOI, 'ecrans-sources.png'), fullPage: true });
+  await regie.click('.ecran:has(h3:text-is("compile-source")) button[data-action="source-convertir"]');
+  await regie.waitForSelector('#ecrans-liste .ecran:has(h3:text-is("compile-source"))[data-statut="pret"]', { timeout: 60000 });
+  const msgSource = await regie.textContent('#ecrans-liste .ecran:has(h3:text-is("compile-source")) .message-ecran');
+  ok(/Rebuilt with Talkback/.test(msgSource) && /Compiled successfully/.test(msgSource), 'Recompilé depuis les sources, le journal de compilation est affiché');
+  ok(/talkback\.js/.test(fs.readFileSync(path.join(sources, 'public', 'index.html'), 'utf8')), 'Talkback est maintenant dans les sources (les prochaines compilations le garderont)');
+  const recompile = await ctx.newPage();
+  recompile.on('pageerror', (e) => erreurs.push('écran recompilé: ' + e.message));
+  await recompile.addInitScript(fauxCogs);
+  await recompile.goto('http://127.0.0.1:12195/index.html');
+  await recompile.waitForFunction(() => window.__cogs && window.__talkbackAuto);
+  await recompile.evaluate(() => window.__cogs.config({ 'Talkback name': 'Studio room' }));
+  await regie.click('[data-onglet="parler"]');
+  await regie.waitForSelector('.cible[data-cle="r:Studio room"]', { timeout: 15000 });
+  ok((await recompile.textContent('#titre')) === 'Compiled app screen', 'L’écran recompilé tourne et apparaît dans la régie (« Studio room »)');
+  await recompile.close();
+  await regie.click('[data-onglet="ecrans"]');
+
   // Sécurité : pas depuis une autre page, pas par un autre nom d'hôte
   const corps = JSON.stringify({ chemin: path.join(contenus, 'simple') });
   ok((await requete('POST', '/api/ecrans/convertir', { Host: 'localhost:12180', Origin: 'http://evil.example', 'Content-Type': 'application/json' }, corps)) === 403, 'Refusé depuis une autre page web (Origin étrangère)');
@@ -146,30 +239,7 @@ try {
     if (f.endsWith('.png')) return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64') });
     return route.fulfill({ contentType: 'audio/wav', body: fs.readFileSync(path.join(ICI, 'tone440.wav')) });
   });
-  await neutre.addInitScript(() => {
-    const Vrai = window.WebSocket;
-    window.WebSocket = function (url, ...r) {
-      if (!/\/(client|simulator|local)\//.test(url)) return new Vrai(url, ...r);
-      const faux = new EventTarget();
-      faux.readyState = 0;
-      faux.send = () => {};
-      faux.close = () => {};
-      const livrer = (m) => {
-        const ev = new MessageEvent('message', { data: JSON.stringify(m) });
-        if (faux.onmessage) faux.onmessage(ev);
-        faux.dispatchEvent(ev);
-      };
-      setTimeout(() => {
-        faux.readyState = 1;
-        const ev = new Event('open');
-        if (faux.onopen) faux.onopen(ev);
-        faux.dispatchEvent(ev);
-        window.__cogs = { envoyer: (message) => livrer({ message }), config: (config) => livrer({ config }) };
-      }, 50);
-      return faux;
-    };
-    window.WebSocket.OPEN = 1;
-  });
+  await neutre.addInitScript(fauxCogs);
   await neutre.goto('http://127.0.0.1:12099/index.html');
   await neutre.waitForFunction(() => window.__cogs);
   await neutre.evaluate(() => {
@@ -233,5 +303,7 @@ try {
   relais.kill();
   serveurEcran.kill();
   serveurNeutre.kill();
+  serveurCompile.kill();
+  serveurSource.kill();
 }
 process.exit(resultats.some((r) => r.startsWith('ÉCHEC')) ? 1 : 0);

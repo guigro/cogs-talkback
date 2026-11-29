@@ -92,8 +92,9 @@ export function analyser(chemin, { versionKit, indexPath = 'index.html' } = {}) 
   const aKit = fs.existsSync(kit);
   if (aKit || /TalkbackReceiver|TalkbackRecepteur/.test(html) || scripts.some((s) => s.texte && /TalkbackReceiver\.attach/.test(s.texte))) {
     r.versionKit = aKit ? versionDuKit(kit) : null;
+    r.mode = /TalkbackReceiver\.autoAttach/.test(html) ? 'auto' : 'code';
     if (aKit && versionKit && comparerVersions(r.versionKit, versionKit) < 0) return { ...r, statut: 'maj', raisons: ['kit-ancien'] };
-    return { ...r, statut: 'pret', raisons: ['kit-present'] };
+    return { ...r, statut: 'pret', raisons: [r.mode === 'auto' ? 'kit-auto' : 'kit-present'] };
   }
 
   const sdk = scripts.find((s) => RE_SDK.test(s.src || ''));
