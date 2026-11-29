@@ -547,6 +547,8 @@ function afficherAdresses() {
 
 // Port pris au démarrage : si c'est déjà Talkback, on le dit et on s'arrête ; sinon on prend
 // le prochain port libre et l'onglet Settings propose de le garder.
+// Dans l'app de bureau (TALKBACK_APP=1), on ne quitte jamais : l'app reçoit le port, ou l'erreur.
+const DANS_APP = process.env.TALKBACK_APP === '1';
 async function demarrer() {
   try {
     serveur = await ouvrir(config.port);
@@ -555,13 +557,11 @@ async function demarrer() {
     if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') throw e;
     if (await estTalkback(config.port)) {
       console.log(`Talkback is already running on port ${config.port}: http://localhost:${config.port}/regie/`);
+      if (DANS_APP) return { port: config.port, dejaLance: true };
       process.exit(0);
     }
     const libre = await trouverPortLibre(config.port + 1);
-    if (!libre) {
-      console.error(`Port ${config.port} is used by another program and no free port was found.`);
-      process.exit(1);
-    }
+    if (!libre) throw new Error(`Port ${config.port} is used by another program and no free port was found.`);
     serveur = await ouvrir(libre);
     ecoute.port = libre;
     ecoute.occupe = true;
@@ -570,10 +570,14 @@ async function demarrer() {
   }
   afficherAdresses();
   console.log(`  Recordings: ${config.dossierEnregistrements} (kept ${config.garderMinutes} min, ${config.maxFichiers} max)`);
+  return { port: ecoute.port, dejaLance: false };
 }
-demarrer().catch((e) => {
+export const demarrage = demarrer();
+// Le port actuel (il peut changer depuis Settings).
+export const portActuel = () => ecoute.port;
+demarrage.catch((e) => {
   console.error('Talkback cannot start:', e.message);
-  process.exit(1);
+  if (!DANS_APP) process.exit(1);
 });
 
 for (const sig of ['SIGINT', 'SIGTERM']) {

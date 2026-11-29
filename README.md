@@ -25,7 +25,43 @@ The relay does all of that. Media Masters find it on their own (same machine as 
 - Every talk (live or recorded) is kept as a WAV in `enregistrements/`, and can be replayed or sent again from the control room.
 - Automatic cleanup every minute: files older than `garderMinutes`, and beyond `maxFichiers`.
 
-## 1. Install the relay on the COGS computer
+## 1. Install on the COGS computer
+
+### The desktop app (easiest)
+
+Download the file for your system from the [latest release](https://github.com/guigro/cogs-talkback/releases/latest):
+
+| System | File |
+|---|---|
+| Windows | `COGS-Talkback-<version>-windows-portable.exe` (nothing to install, just run it) |
+| Mac with Apple Silicon (M1, M2, M3, M4...) | `COGS-Talkback-<version>-mac-arm64.zip` |
+| Mac with Intel | `COGS-Talkback-<version>-mac-x64.zip` |
+| Linux | `COGS-Talkback-<version>-linux-x86_64.AppImage` |
+
+Not sure which Mac you have? Apple menu > About This Mac: "Chip: Apple M..." means Apple Silicon, "Processor: Intel" means Intel.
+
+The app starts the relay and shows the control room, Screens and Settings in its window. No Node.js needed.
+Closing the window stops the relay: keep the app open during the games.
+Drop a screen folder anywhere on the window to analyse it in the Screens tab.
+
+The app is not signed yet (beta), so the system warns you the first time:
+
+- **macOS**: unzip, move "COGS Talkback" to Applications, double-click it. macOS says it cannot check the app:
+  click Done (not Move to Trash). Open System Settings > Privacy & Security, scroll down to
+  "COGS Talkback was blocked", click **Open Anyway**, then confirm with your password.
+  Allow the microphone when asked, and incoming network connections if the firewall asks.
+  If macOS says the app "is damaged", run this once in Terminal, then open it again:
+  `xattr -dr com.apple.quarantine "/Applications/COGS Talkback.app"`
+- **Windows**: SmartScreen says "Windows protected your PC": click **More info**, then **Run anyway**.
+  Allow access on private networks when the firewall asks, otherwise Media Masters cannot reach the relay.
+- **Linux**: make the file executable (`chmod +x COGS-Talkback-*.AppImage`) and run it. If it does not
+  start, install `libfuse2`, or run it with `--no-sandbox`.
+
+Settings, room names and recordings are kept in the app's data folder (macOS: `~/Library/Application Support/COGS Talkback`,
+Windows: `%APPDATA%\COGS Talkback`, Linux: `~/.config/COGS Talkback`). An optional `config.json`
+(see step 3 below) goes in that folder too.
+
+### Or run the relay with Node.js
 
 1. Install Node.js 20 or newer (https://nodejs.org).
 2. Download this project ([zip](https://github.com/guigro/cogs-talkback/archive/refs/heads/main.zip)) and unzip it on the COGS computer.
@@ -273,6 +309,10 @@ starts. It shows up in the control room like a Media Master.
   existing custom content that only adds `talkback.js`.
 - `node tests/navigateur/e2e-reglages.mjs [folder]`: Settings tab in Chrome with the port already taken
   (banner, keep the port, refused port with a free one proposed, move to a new port, screens updated).
+- `npm run app` runs the desktop app from the sources; `npm run dist:mac` (or `dist:win`, `dist:linux`) builds it in `dist/`.
+- `node tests/navigateur/e2e-app.mjs [folder] [packaged app]`: the desktop app window (relay started by the app,
+  microphone, native folder picker, folder dropped on the window, Talkback already running). Without the
+  second argument the app runs from the sources; give the app binary to test a packaged build.
 - `node tests/navigateur/e2e-cogs.mjs "Salle Test" [folder]`: same with the real COGS open on `talkback-test/`.
 
 ## Feedback wanted from beta testers
@@ -285,7 +325,6 @@ starts. It shows up in the control room like a Media Master.
 
 ## Roadmap
 
-- Desktop app for Mac (Intel and Apple Silicon), Windows and Linux: no Node.js to install, relay started automatically.
 - COGS plugin: control room in a COGS window, and COGS actions (replay a message, cut the voice everywhere).
 - MP3 export.
 

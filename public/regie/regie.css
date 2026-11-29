@@ -257,3 +257,25 @@ pre.journal-compilation { max-height: 220px; overflow: auto; color: var(--doux);
 .bandeau-port[hidden] { display: none; }
 .bandeau-port p { margin: 0; }
 @media (max-width: 560px) { .bandeau-port { width: calc(100% - 32px); } .port-actuel .nombre { font-size: 48px; } }
+
+/* App de bureau : un dossier glissé sur la fenêtre */
+.voile-deposer {
+  position: fixed;
+  inset: 12px;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--rouge);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--fond) 86%, transparent);
+  pointer-events: none;
+}
+.voile-deposer[hidden] { display: none; }
+.voile-deposer p {
+  margin: 0;
+  font-family: var(--cond);
+  font-size: 34px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--texte);
+}

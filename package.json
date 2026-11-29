@@ -1,14 +1,22 @@
 {
   "name": "cogs-talkback",
+  "productName": "COGS Talkback",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "Parler depuis l'ordi COGS vers les Media Masters, en direct ou en message enregistré",
+  "description": "Talk from the COGS computer to the Media Masters, live or as a recorded message",
+  "author": "guigro",
+  "homepage": "https://github.com/guigro/cogs-talkback",
   "type": "module",
+  "main": "app/main.js",
   "scripts": {
     "start": "node relay/server.js",
+    "app": "electron .",
     "test": "node --test tests/*.test.js",
-    "test:navigateur": "node tests/navigateur/e2e.mjs"
+    "test:navigateur": "node tests/navigateur/e2e.mjs",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
   },
   "engines": {
     "node": ">=20"
@@ -17,6 +25,71 @@
     "ws": "8.18.3"
   },
   "devDependencies": {
+    "electron": "45.3.2",
+    "electron-builder": "26.18.0",
     "playwright-core": "1.56.1"
+  },
+  "build": {
+    "appId": "io.github.guigro.cogs-talkback",
+    "productName": "COGS Talkback",
+    "copyright": "MIT License",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "app/**",
+      "relay/**",
+      "public/**",
+      "cogs/**",
+      "config.example.json",
+      "LICENSE",
+      "package.json",
+      "!**/.DS_Store"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "COGS-Talkback-${version}-mac-${arch}.${ext}",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "COGS Talkback uses the microphone so you can talk to the Media Masters of your room."
+      }
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "COGS-Talkback-${version}-windows-portable.exe"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "AudioVideo",
+      "artifactName": "COGS-Talkback-${version}-linux-${arch}.${ext}"
+    }
   }
 }

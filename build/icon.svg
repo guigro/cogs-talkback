@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="lueur" cx="50%" cy="46%" r="50%">
+      <stop offset="0" stop-color="#ff3b2f" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ff3b2f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="184" fill="#131211"/>
+  <rect x="100" y="100" width="824" height="824" rx="184" fill="url(#lueur)"/>
+  <rect x="104" y="104" width="816" height="816" rx="180" fill="none" stroke="#2b2825" stroke-width="8"/>
+  <!-- ondes -->
+  <g fill="none" stroke="#ff3b2f" stroke-linecap="round" stroke-width="34">
+    <path d="M300 330 a 260 260 0 0 0 0 330" opacity="0.55"/>
+    <path d="M724 330 a 260 260 0 0 1 0 330" opacity="0.55"/>
+    <path d="M232 262 a 360 360 0 0 0 0 466" opacity="0.28"/>
+    <path d="M792 262 a 360 360 0 0 1 0 466" opacity="0.28"/>
+  </g>
+  <!-- micro -->
+  <rect x="432" y="250" width="160" height="300" rx="80" fill="#efe9df"/>
+  <path d="M362 470 a 150 150 0 0 0 300 0" fill="none" stroke="#efe9df" stroke-width="34" stroke-linecap="round"/>
+  <line x1="512" y1="620" x2="512" y2="700" stroke="#efe9df" stroke-width="34" stroke-linecap="round"/>
+  <!-- voyant ON AIR -->
+  <rect x="352" y="730" width="320" height="84" rx="42" fill="#ff3b2f"/>
+  <text x="512" y="788" text-anchor="middle" font-family="Arial Narrow, Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="54" letter-spacing="8" fill="#131211">ON AIR</text>
+</svg>

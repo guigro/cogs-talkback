@@ -5,6 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const R = window.talkbackRegie;
   const t = (cle, v) => R.t(cle, v);
+  const appBureau = window.talkbackApp || null; // l'app de bureau (app/preload.cjs), absente dans un navigateur
   const etat = { donnees: null, resultat: null, messages: new Map(), dossiers: null, occupe: false, overlays: new Map(), sources: new Map(), choixDossier: null };
 
   // ---------- onglets ----------
@@ -173,6 +174,11 @@
 
   // ---------- écrans compilés : depuis les sources ----------
   async function ouvrirNavigateur(depart, surChoix) {
+    if (appBureau) {
+      const choisi = await appBureau.choisirDossier(depart || '');
+      if (choisi) surChoix(choisi);
+      return;
+    }
     etat.choixDossier = surChoix;
     await naviguer(depart || null);
     if (!etat.dossiers) await naviguer(null);
@@ -314,6 +320,42 @@
     m.textContent = r.ok ? t('neutreInstalle', { nom: r.ecran.nom }) : r.message;
     await charger();
   });
+
+  // ---------- app de bureau : un dossier lâché sur la fenêtre s'ouvre dans Screens ----------
+  if (appBureau) {
+    const aide = $('aide-autre-dossier');
+    aide.dataset.t = 'aideAutreDossierApp';
+    aide.textContent = t('aideAutreDossierApp');
+    const voile = $('voile-deposer');
+    const avecFichiers = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    let profondeur = 0;
+    window.addEventListener('dragenter', (e) => {
+      if (!avecFichiers(e) || $('fenetre-dossiers').open) return;
+      profondeur++;
+      voile.hidden = false;
+    });
+    window.addEventListener('dragleave', () => {
+      if (--profondeur > 0) return;
+      profondeur = 0;
+      voile.hidden = true;
+    });
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+    window.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      profondeur = 0;
+      voile.hidden = true;
+      const fichier = e.dataTransfer?.files?.[0];
+      if (!fichier) return;
+      const dossier = await appBureau.dossierDe(fichier);
+      if (!dossier) return;
+      ouvrirOnglet('ecrans');
+      await analyserDossier(dossier);
+      $('dossier-resultat').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+  }
 
   window.addEventListener('talkback-langue', () => dessiner());
   ouvrirOnglet({ '#screens': 'ecrans', '#settings': 'reglages' }[location.hash] || 'parler', false);

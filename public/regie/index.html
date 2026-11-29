@@ -116,7 +116,7 @@
 
       <section class="rack">
         <h2><span data-t="autreDossier">Another folder</span><span class="vis"></span></h2>
-        <p class="aide" data-t="aideAutreDossier">Any custom content folder, even outside the project. Paste its full path, or browse.</p>
+        <p class="aide" id="aide-autre-dossier" data-t="aideAutreDossier">Any custom content folder, even outside the project. Paste its full path, or browse.</p>
         <div class="ligne champ-dossier">
           <input id="dossier-saisie" type="text" spellcheck="false" autocomplete="off" placeholder="/path/to/client_content/my-screen" />
           <button type="button" class="secondaire" id="dossier-parcourir" data-t="parcourir">Browse</button>
@@ -196,6 +196,7 @@
       </form>
     </dialog>
 
+    <div id="voile-deposer" class="voile-deposer" hidden><p data-t="deposerIci">Drop a screen folder to analyse it</p></div>
     <script src="textes.js"></script>
     <script src="regie.js"></script>
     <script src="reglages.js"></script>

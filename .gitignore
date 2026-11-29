@@ -16,3 +16,4 @@ specs/
 *.log
 .env*
 tests/fixtures/sources/appli/build/
+dist/
