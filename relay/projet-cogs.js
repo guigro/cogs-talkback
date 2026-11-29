@@ -50,10 +50,24 @@ export function lireProjet(chemin) {
       serial: c.assignment && c.assignment.serial ? String(c.assignment.serial) : null,
       nomTalkback: contenu.config && typeof contenu.config['Talkback name'] === 'string' ? contenu.config['Talkback name'].trim() || null : null,
       contenu: dossier ? contenu.directoryName : null,
+      indexPath: contenu.indexPath || 'index.html',
       talkback: dossier ? contientTalkback(dossier) : false,
     });
   }
-  return { chemin, nom: path.basename(chemin), mediaMasters };
+  return { chemin, dossier: base, nom: path.basename(chemin), mediaMasters };
+}
+
+/** Contenus custom du projet, chacun avec les Media Masters qui l'utilisent. */
+export function contenusCustom(projet) {
+  if (!projet || projet.erreur) return [];
+  const parDossier = new Map();
+  for (const m of projet.mediaMasters) {
+    if (!m.contenu) continue;
+    const c = parDossier.get(m.contenu) || { nom: m.contenu, chemin: path.join(projet.dossier, 'client_content', m.contenu), indexPath: m.indexPath, mediaMasters: [] };
+    c.mediaMasters.push(m.nom);
+    parDossier.set(m.contenu, c);
+  }
+  return [...parDossier.values()].sort((a, b) => a.nom.localeCompare(b.nom));
 }
 
 // Garde le projet en mémoire et le relit quand il change (COGS enregistre, ou on ouvre un autre projet).

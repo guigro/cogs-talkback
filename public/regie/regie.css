@@ -74,8 +74,8 @@ h2 { margin: 0 0 14px; font: 600 13px var(--cond); letter-spacing: 0.24em; text-
 .ligne { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .aide { color: var(--doux); font: 400 12px/1.5 var(--mono); margin: 12px 0 0; display: block; }
 select { flex: 1; min-width: 0; background: #0f0e0d; border: 1px solid var(--bord); border-radius: 8px; padding: 9px; font: 400 13px var(--mono); }
-button.secondaire { background: #2a2622; border: 1px solid #3a3531; border-radius: 8px; padding: 8px 12px; font: 600 14px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
-button.secondaire:hover:not(:disabled) { background: #332e29; }
+button.secondaire, a.secondaire { background: #2a2622; border: 1px solid #3a3531; border-radius: 8px; padding: 8px 12px; font: 600 14px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+button.secondaire:hover:not(:disabled), a.secondaire:hover { background: #332e29; }
 button.secondaire:disabled { color: var(--vert); border-color: #2c4a30; cursor: default; }
 input[type='checkbox'] { accent-color: var(--ambre); }
 
@@ -178,3 +178,57 @@ button.principal { background: var(--texte); color: var(--fond); border: 0; bord
   .cible { height: 112px; padding: 12px; }
   .cible .titre { font-size: 21px; }
 }
+
+/* ---------- onglets ---------- */
+.onglets { display: flex; gap: 6px; padding: 0 28px 14px; max-width: 1400px; margin: 0 auto; }
+.onglets button { background: transparent; border: 1px solid var(--bord); border-radius: 8px; padding: 7px 16px; font: 800 15px var(--cond); letter-spacing: 0.18em; text-transform: uppercase; color: var(--doux); cursor: pointer; }
+.onglets button:hover { color: var(--texte); }
+.onglets button[aria-selected='true'] { color: var(--texte); background: linear-gradient(#3a3532, #26221f); border-color: #4a443f; box-shadow: 0 2px 0 #000, inset 0 1px 0 #ffffff22; }
+.onglets button:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
+main[hidden] { display: none; }
+
+/* ---------- onglet Écrans ---------- */
+.vue-ecrans { grid-template-columns: minmax(0, 1fr); max-width: 1100px; }
+.vue-ecrans > .rack { display: grid; gap: 12px; }
+.vue-ecrans > .rack > h2 { margin-bottom: 0; }
+.vue-ecrans .aide { margin: 0; }
+.ecrans { display: grid; gap: 12px; }
+.ecran { position: relative; border-radius: 12px; padding: 14px 16px; background: linear-gradient(#262320, #1d1b19); border: 1px solid var(--bord); box-shadow: 0 4px 0 #0b0a09; display: grid; gap: 6px; }
+.ecran .tete { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ecran h3 { margin: 0; font: 800 22px/1.1 var(--cond); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.ecran .led { width: 12px; height: 12px; border-radius: 50%; background: #2b2a28; box-shadow: inset 0 1px 2px #000; flex: none; }
+.ecran .led.ok { background: var(--vert); box-shadow: 0 0 8px var(--vert); }
+.ecran .led.avert { background: var(--ambre); box-shadow: 0 0 8px var(--ambre); }
+.ecran .led.ko { background: #6b625a; }
+.ecran .statut { margin-left: auto; font: 600 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; background: #0f0e0d; border: 1px solid var(--bord); color: var(--doux); }
+.ecran .st-pret { color: var(--vert); border-color: #2c4a30; }
+.ecran .st-maj, .ecran .st-convertible, .ecran .st-manuel { color: var(--ambre); border-color: #4a3a1c; }
+.ecran p { margin: 0; }
+.ecran .qui { font: 600 15px var(--cond); letter-spacing: 0.04em; }
+.ecran .chemin { font: 400 11px var(--mono); color: var(--doux); overflow-wrap: anywhere; }
+.ecran .raison { font: 400 13px/1.5 var(--mono); color: var(--texte); }
+.ecran .actions { margin-top: 6px; }
+.ecran .nb-sauvegardes { font: 400 11px var(--mono); color: var(--doux); }
+pre.code { margin: 0; padding: 10px 12px; border-radius: 8px; background: #0c0b0a; border: 1px solid #000; font: 400 12px/1.6 var(--mono); color: #d9f2c4; overflow-x: auto; white-space: pre; }
+.message-ecran { margin: 4px 0 0; padding: 10px 12px; border-radius: 0 8px 8px 0; font: 400 13px/1.5 var(--mono); display: grid; gap: 6px; }
+.message-ecran p { margin: 0; overflow-wrap: anywhere; }
+.message-ecran.ok { border-left: 3px solid var(--vert); background: color-mix(in srgb, var(--vert) 9%, transparent); }
+.message-ecran.ko { border-left: 3px solid var(--rouge); background: color-mix(in srgb, var(--rouge) 9%, transparent); }
+.message-ecran[hidden] { display: none; }
+.champ-dossier input { flex: 1; min-width: 220px; background: #0f0e0d; border: 1px solid var(--bord); border-radius: 8px; padding: 9px 10px; font: 400 13px var(--mono); }
+a.bouton { display: inline-flex; align-items: center; text-decoration: none; color: var(--texte); }
+button.principal:disabled, button.secondaire:disabled { opacity: 0.45; cursor: default; }
+button.petit { padding: 4px 10px; font-size: 12px; }
+#fenetre-dossiers { width: min(620px, calc(100vw - 32px)); }
+.raccourcis { margin-bottom: 8px; }
+.chemin-courant { font: 400 12px var(--mono); color: var(--doux); margin: 0 0 8px; overflow-wrap: anywhere; }
+.dossiers { list-style: none; margin: 0; padding: 4px; max-height: 50vh; overflow: auto; background: #0f0e0d; border: 1px solid var(--bord); border-radius: 8px; }
+.dossiers button.dossier { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; background: none; border: 0; border-radius: 6px; padding: 8px 10px; font: 600 16px var(--cond); letter-spacing: 0.02em; color: var(--texte); cursor: pointer; }
+.dossiers button.dossier::before { content: '▸'; color: var(--doux); }
+.dossiers button.dossier:hover { background: #24211e; }
+.dossiers .badge-ecran { margin-left: auto; font: 600 10px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--vert); border: 1px solid #2c4a30; border-radius: 99px; padding: 2px 8px; }
+.dossiers li.aide { padding: 8px 10px; }
+@media (max-width: 560px) { .onglets { padding: 0 16px 12px; } }
+.choix-overlay { display: flex; align-items: center; gap: 8px; font: 600 14px var(--cond); letter-spacing: 0.04em; }
+.choix-overlay select { flex: none; padding: 7px 8px; }
+a.lien { color: var(--bleu); font: 400 12px var(--mono); text-underline-offset: 3px; }

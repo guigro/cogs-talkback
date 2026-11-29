@@ -24,7 +24,12 @@
       </div>
     </header>
 
-    <main>
+    <nav class="onglets" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" data-onglet="parler" aria-selected="true" data-t="ongletParler">Talk</button>
+      <button type="button" role="tab" data-onglet="ecrans" aria-selected="false" data-t="ongletEcrans">Screens</button>
+    </nav>
+
+    <main data-vue="parler">
       <aside class="rack colonne">
         <section id="bloc-micro">
           <h2><span data-t="micro">Microphone</span><span class="vis"></span></h2>
@@ -92,6 +97,51 @@
       </div>
     </main>
 
+    <main data-vue="ecrans" class="vue-ecrans" hidden>
+      <section class="rack">
+        <h2><span data-t="ecransProjet">Screens of the COGS project</span><span class="vis"></span></h2>
+        <p class="aide" id="ecrans-intro"></p>
+        <div id="ecrans-liste" class="ecrans"></div>
+      </section>
+
+      <section class="rack">
+        <h2><span data-t="autreDossier">Another folder</span><span class="vis"></span></h2>
+        <p class="aide" data-t="aideAutreDossier">Any custom content folder, even outside the project. Paste its full path, or browse.</p>
+        <div class="ligne champ-dossier">
+          <input id="dossier-saisie" type="text" spellcheck="false" autocomplete="off" placeholder="/path/to/client_content/my-screen" />
+          <button type="button" class="secondaire" id="dossier-parcourir" data-t="parcourir">Browse</button>
+          <button type="button" class="principal" id="dossier-analyser" data-t="analyser">Analyse</button>
+        </div>
+        <div id="dossier-resultat" class="ecrans"></div>
+      </section>
+
+      <section class="rack">
+        <h2><span data-t="ecranNeutre">Ready-made Talkback screen</span><span class="vis"></span></h2>
+        <p class="aide" data-t="aideEcranNeutre">For Media Masters that only play what COGS sends (images, videos, sounds, text hints, timer): this screen does the same, plus the Talkback voice.</p>
+        <p class="aide"><span data-t="aideOverlayNeutre">Optional: show "Incoming transmission" on the screen while you talk, with the Voice overlay setting in COGS.</span> <a class="lien" href="/overlays/" target="_blank" data-t="voirDesigns">See the designs</a></p>
+        <div class="ligne">
+          <button type="button" class="principal" id="neutre-installer" data-t="ajouterAuProjet">Add to this project</button>
+          <a class="secondaire bouton" id="neutre-telecharger" href="/api/ecrans/neutre.zip" download data-t="telechargerZip">Download (.zip)</a>
+        </div>
+        <p class="message-ecran" id="neutre-message" hidden></p>
+      </section>
+    </main>
+
+    <dialog id="fenetre-dossiers">
+      <form method="dialog">
+        <h3 data-t="choisirDossier">Choose a folder</h3>
+        <div class="ligne raccourcis" id="dossiers-raccourcis"></div>
+        <p class="chemin-courant" id="dossiers-courant"></p>
+        <ul class="dossiers" id="dossiers-liste"></ul>
+        <div class="ligne boutons">
+          <button type="button" class="secondaire" id="dossiers-parent" data-t="dossierParent">Up</button>
+          <span class="espace"></span>
+          <button type="button" class="secondaire" id="dossiers-annuler" data-t="annuler">Cancel</button>
+          <button type="button" class="principal" id="dossiers-choisir" data-t="choisirCeDossier">Choose this folder</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="fenetre-nom">
       <form method="dialog">
         <h3 id="nom-titre"></h3>
@@ -109,5 +159,6 @@
 
     <script src="textes.js"></script>
     <script src="regie.js"></script>
+    <script src="ecrans.js"></script>
   </body>
 </html>

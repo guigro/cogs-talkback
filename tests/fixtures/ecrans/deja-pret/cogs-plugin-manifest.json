@@ -1,0 +1,7 @@
+{
+  "name": "Simple puzzle screen",
+  "version": "1.0",
+  "config": [{ "name": "Difficulty", "value": { "type": "number", "default": 1 } }],
+  "events": { "fromCogs": [{ "name": "Reset" }] },
+  "state": [{ "name": "Solved", "value": { "type": "boolean", "default": false }, "writableFromClient": true }]
+}

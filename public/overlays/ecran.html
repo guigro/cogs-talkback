@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Overlay preview</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; }
+      /* faux écran de jeu derrière l'overlay */
+      body { background: radial-gradient(ellipse at 30% 30%, #3b2a5a, transparent 60%), radial-gradient(ellipse at 75% 70%, #12434f, transparent 55%), #0b0d14; font-family: system-ui, sans-serif; color: #cfd6e4; }
+      .jeu { position: absolute; inset: 8% 10%; border: 2px solid #ffffff22; border-radius: 12px; display: grid; place-items: center; text-align: center; }
+      .jeu h1 { margin: 0; font-size: 7vh; letter-spacing: .1em; }
+      .jeu p { margin: 1vh 0 0; font-size: 3vh; opacity: .7; }
+    </style>
+  </head>
+  <body>
+    <div class="jeu"><div><h1>VAULT 3</h1><p>Enter the 4-digit code</p></div></div>
+    <script src="/kit/talkback.js"></script>
+    <script>
+      const p = new URLSearchParams(location.search);
+      TalkbackReceiver.preview(p.get('design') || 'Signal', p.get('text') || '');
+    </script>
+  </body>
+</html>

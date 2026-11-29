@@ -1,7 +1,7 @@
 {
   "name": "Talkback receiver",
-  "description": "Plays in the room the voice sent from the Talkback control room (live or recorded message)",
-  "version": "0.1.0",
+  "description": "Plays what COGS sends to a Media Master (images, videos, audio, text hints, timer) plus the Talkback voice from the control room",
+  "version": "1.2.0",
   "minCogsVersion": "4.11.0",
   "config": [
     {
@@ -38,10 +38,55 @@
       }
     },
     {
+      "name": "Voice overlay",
+      "value": {
+        "type": "option",
+        "options": [
+          "None",
+          "Signal",
+          "Terminal",
+          "Badge",
+          "Alert"
+        ],
+        "default": "None"
+      }
+    },
+    {
+      "name": "Overlay text",
+      "value": {
+        "type": "string",
+        "default": ""
+      }
+    },
+    {
       "name": "Show status",
       "value": {
         "type": "boolean",
-        "default": true
+        "default": false
+      }
+    },
+    {
+      "name": "Background colour",
+      "value": {
+        "type": "string",
+        "default": "#000000"
+      }
+    },
+    {
+      "name": "Show timer",
+      "value": {
+        "type": "boolean",
+        "default": false
+      }
+    },
+    {
+      "name": "Hint text size",
+      "value": {
+        "type": "number",
+        "integer": true,
+        "min": 10,
+        "max": 300,
+        "default": 64
       }
     }
   ],
@@ -74,5 +119,10 @@
       },
       "writableFromClient": true
     }
-  ]
+  ],
+  "media": {
+    "audio": true,
+    "video": true,
+    "images": true
+  }
 }

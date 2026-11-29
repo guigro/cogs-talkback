@@ -48,23 +48,46 @@ quit Chrome completely (Cmd+Q) and open it again. Firefox works as well.
 
 ## 2. Make your Media Masters receive the voice
 
-Two options. Either way, the voice plays on the audio output chosen for the Media Master in COGS.
+The easy way is the **Screens** tab of the control room (http://localhost:12180/regie/, top left). Either
+way, the voice plays on the audio output chosen for the Media Master in COGS.
 
-### Option A: a dedicated screen (quickest)
+### The Screens tab
 
-For a Media Master that does not already show a custom content.
+- It lists the custom contents used by the Media Masters of your COGS project, with a status for each:
+  "Talkback ready", "Can be converted", "Needs two lines by hand", "Compiled app: source needed",
+  "Not a COGS screen".
+- **Convert** adds Talkback to a screen, in place, so nothing changes in COGS. A full copy of the screen is
+  made first, in the `talkback-backups` folder of the project. **Undo** puts the original back (the
+  converted version is kept aside, nothing is ever deleted). Reload the screen on the Media Masters after.
+- **Another folder**: analyse and convert any folder (paste its path, or Browse).
+- The Screens tab works only on the COGS computer itself: other devices of the network cannot read or
+  change your files.
+- Compiled screens (React, Vite...) need their source folder: this comes in the next version. Until then,
+  follow option B below in your source.
 
-1. Copy the folder `cogs/client_content/talkback-receiver/` into the `client_content/` folder of your COGS project.
-2. In COGS, on the Media Master: choose the custom content "Talkback receiver".
+### Option A: the ready-made Talkback screen
+
+For a Media Master that plays what COGS sends (images, videos, sounds, text hints, timer) and no custom
+puzzle: this screen does the same, plus the Talkback voice.
+
+1. Screens tab, "Ready-made Talkback screen": **Add to this project** (or **Download** the zip and copy the
+   `talkback-receiver` folder into the `client_content/` folder of your COGS project).
+2. In COGS, on the Media Master: choose the custom content "Talkback receiver", then use the usual
+   "Play image / video / audio" and "Send hint" actions.
 3. Settings:
    - **Talkback name**: leave empty to use the Media Master name from COGS. Fill it only to show another name.
-   - **Relay port**: 12180 by default.
-   - **Relay address**: empty = the COGS computer (normal case). Fill it only if the relay runs elsewhere.
-   - **Volume** (0 to 100) and **Show status** (small status line bottom left, turn it off during games).
+   - **Relay port**: 12180 by default. **Relay address**: empty = the COGS computer (normal case).
+   - **Volume** (0 to 100): volume of the voice.
+   - **Background colour** (for example `#000000`), **Show timer**, **Hint text size**.
+   - **Show status**: always show the small Talkback line bottom left. Off by default: it then shows only
+     when something is wrong (relay unreachable, sound blocked).
 
-The screen is black. It does not play regular COGS images and videos: for that, use option B.
+Works with COGS 5.10 and newer (media states) and with older versions (media events). With COGS 5.9 and
+older, "when the audio/video ends" behaviours in COGS may not be triggered by this screen.
 
-### Option B: add Talkback to your existing custom content
+### Option B: add Talkback to your existing custom content by hand
+
+What the Screens tab does for you, if you prefer to do it yourself (or for a compiled app, in its source).
 
 Your custom content keeps doing everything it does today (videos, images, sounds, puzzles).
 Talkback only adds a hidden audio player that plays the voice on top.
@@ -208,7 +231,10 @@ starts. It shows up in the control room like a Media Master.
 
 ## Tests
 
-- `npm test`: relay (routing by target and group, WAV, cleanup, path safety).
+- `npm test`: relay (routing by target and group, WAV, cleanup, path safety) and screen converter
+  (analysis, conversion, Undo, manifests in JSON and JS, refusals).
+- `node tests/navigateur/e2e-ecrans.mjs [folder]`: Screens tab in Chrome on a fake project (convert, load,
+  Undo, folder browser, security), and the ready-made screen playing fake COGS media.
 - `npm run test:navigateur [folder]`: full chain in Chrome with a fake 440 Hz microphone, including an
   existing custom content that only adds `talkback.js`.
 - `node tests/navigateur/e2e-cogs.mjs "Salle Test" [folder]`: same with the real COGS open on `talkback-test/`.

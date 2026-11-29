@@ -1,0 +1,4 @@
+{
+  "name": "Screen with volume",
+  "config": [{ "name": "Volume", "value": { "type": "number", "min": 0, "max": 100, "default": 80 } }]
+}

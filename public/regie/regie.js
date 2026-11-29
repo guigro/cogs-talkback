@@ -68,6 +68,7 @@
     if (navigator.mediaDevices) listerMicros().catch(() => {});
     dessinerCibles();
     dessinerEnregistrements(true);
+    window.dispatchEvent(new CustomEvent('talkback-langue', { detail: l }));
   }
   function afficherMode() {
     const direct = etat.mode === 'direct';
@@ -471,6 +472,7 @@
   }
   document.addEventListener('keydown', (ev) => {
     if (ev.code !== 'Space' || ev.repeat || ev.target.closest('input, select, textarea, dialog')) return;
+    if (document.body.dataset.onglet && document.body.dataset.onglet !== 'parler') return;
     ev.preventDefault();
     const c = etat.derniereCible || { cibles: ['*'], cle: '*' };
     commencerParole(c.cibles, c.cle);
@@ -494,5 +496,5 @@
   appliquerLangue();
   dessinerEnregistrements();
   connecter();
-  window.talkbackRegie = { etat, commencerParole, finirParole, ouvrirMicro, changerLangue, get langue() { return langue; } }; // pour les tests automatiques
+  window.talkbackRegie = { etat, t, commencerParole, finirParole, ouvrirMicro, changerLangue, get langue() { return langue; } }; // pour les tests automatiques
 })();

@@ -11,6 +11,8 @@ import { WebSocketServer } from 'ws';
 import { ecrireWav } from './wav.js';
 import { nettoyer } from './nettoyage.js';
 import { suivreProjet } from './projet-cogs.js';
+import { creerApi } from './api.js';
+import { versionDuKit } from './ecrans/analyse.js';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -149,7 +151,20 @@ function dansDossier(base, relatif) {
   return cible.startsWith(base + path.sep) || cible === base ? cible : null;
 }
 
+const DOSSIER_NEUTRE = path.join(RACINE, 'cogs', 'client_content', 'talkback-receiver');
+const api = creerApi({
+  port: () => config.port,
+  projet: () => projet.projet,
+  dossierNeutre: DOSSIER_NEUTRE,
+  versionKit: versionDuKit(path.join(DOSSIER_NEUTRE, 'talkback.js')),
+});
+
 const serveur = http.createServer((req, res) => {
+  // Onglet Screens : routes à part, sans les en-têtes CORS ouverts aux récepteurs.
+  if (req.url.startsWith('/api/')) {
+    api.traiter(req, res);
+    return;
+  }
   // Le récepteur dans COGS est servi par COGS (port 12095) : il faut autoriser les appels croisés.
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Private-Network', 'true');
@@ -174,6 +189,10 @@ const serveur = http.createServer((req, res) => {
   if (chemin.startsWith('/enregistrements/')) {
     const nom = path.basename(chemin);
     servirFichier(res, path.join(config.dossierEnregistrements, nom));
+    return;
+  }
+  if (chemin === '/kit/talkback.js') {
+    servirFichier(res, path.join(DOSSIER_NEUTRE, 'talkback.js'));
     return;
   }
   const relatif = chemin.endsWith('/') ? chemin + 'index.html' : chemin;

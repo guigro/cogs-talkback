@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Talkback overlays</title>
+    <link rel="stylesheet" href="/regie/regie.css" />
+    <style>
+      .apercus { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 22px; padding: 8px 28px 40px; max-width: 1400px; margin: 0 auto; }
+      .apercu { display: grid; gap: 10px; }
+      .apercu iframe { width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--bord); border-radius: 12px; background: #000; display: block; }
+      .apercu h2 { margin: 0; }
+      .apercu p { margin: 0; font: 400 13px/1.5 var(--mono); color: var(--doux); }
+      .intro { max-width: 1400px; margin: 0 auto; padding: 0 28px 18px; font: 400 13px/1.6 var(--mono); color: var(--doux); }
+      .intro code { color: var(--texte); }
+    </style>
+  </head>
+  <body>
+    <header class="top"><div class="brand">Talkback<small style="display:block;font:400 11px var(--mono);letter-spacing:.04em;color:var(--doux);text-transform:none">Voice overlay designs</small></div></header>
+    <p class="intro">Shown on the room screen while the control room talks. Choose one with the <code>Voice overlay</code> setting of the Media Master in COGS (None, Signal, Terminal, Badge, Alert), and change the words with <code>Overlay text</code>. Below, each design over a sample game screen.</p>
+    <div class="apercus" id="apercus"></div>
+    <script>
+      const INFO = {
+        Signal: 'Pulsing rings and a voice meter over a dark veil. Sci-fi, very visible.',
+        Terminal: 'Green text typed on a black screen, with scan lines. Hacker, retro computer.',
+        Badge: 'A small blinking pill in a corner. The game stays fully visible.',
+        Alert: 'A striped warning banner across the screen. Bunker, industrial, emergency.',
+      };
+      for (const d of Object.keys(INFO)) {
+        const a = document.createElement('section');
+        a.className = 'apercu rack';
+        a.innerHTML = `<h2><span>${d}</span><span class="vis"></span></h2><iframe loading="lazy" title="${d}" src="ecran.html?design=${d}"></iframe><p>${INFO[d]}</p>`;
+        document.getElementById('apercus').append(a);
+      }
+    </script>
+  </body>
+</html>

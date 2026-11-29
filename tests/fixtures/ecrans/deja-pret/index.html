@@ -1,0 +1,15 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>Puzzle screen</title></head>
+  <body>
+    <h1 id="titre">Simple puzzle screen</h1>
+    <script src="./cogs-client.js"></script>
+    <script src="talkback.js"></script>
+    <script>
+      const manifest = { name: 'Simple', config: [] };
+      const cogs = new COGS.CogsConnection(manifest);
+      TalkbackReceiver.attach(cogs);
+      cogs.addEventListener('state', () => {});
+    </script>
+  </body>
+</html>

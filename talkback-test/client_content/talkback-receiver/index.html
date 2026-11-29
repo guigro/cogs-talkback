@@ -4,60 +4,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Talkback receiver</title>
-    <style>
-      html, body { margin: 0; height: 100%; background: #000; color: #9aa0a6; cursor: none; overflow: hidden; }
-      #status { position: fixed; left: 16px; bottom: 12px; font: 14px/1.4 system-ui, sans-serif; }
-      #status[hidden] { display: none; }
-      .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: #5f6368; vertical-align: middle; }
-      .ok { background: #34a853; } .ko { background: #ea4335; } .playing { background: #fbbc04; }
-    </style>
+    <link rel="stylesheet" href="ecran.css" />
   </head>
   <body>
-    <div id="status"><span class="dot" id="dot"></span><span id="text">Starting</span></div>
+    <!-- Couches, de bas en haut, comme un Media Master classique : médias, minuteur, indice. -->
+    <div id="medias" class="couche"></div>
+    <div id="minuteur" class="couche minuteur" hidden></div>
+    <div id="indice" class="couche indice" hidden></div>
+    <div id="status" hidden><span class="dot" id="dot"></span><span id="text">Starting</span></div>
 
-    <!-- 1. The COGS SDK, 2. the Talkback kit. These two lines are all an existing screen needs. -->
+    <!-- Le SDK COGS, puis le kit Talkback, puis cet écran. -->
     <script src="./cogs-client.js"></script>
     <script src="./talkback.js"></script>
-
-    <script>
-      (async function () {
-        'use strict';
-        const $ = (id) => document.getElementById(id);
-
-        // Status line: English, or French with ?lang=fr.
-        const TEXTS = {
-          en: { unreachable: 'Talkback: relay unreachable', blocked: 'Talkback: sound blocked', playing: 'Talkback: voice playing', ready: 'Talkback ready ({name})', manifest: 'Talkback: unreadable manifest' },
-          fr: { unreachable: 'Talkback : relais injoignable', blocked: 'Talkback : son bloqué', playing: 'Talkback : voix en cours', ready: 'Talkback prêt ({name})', manifest: 'Talkback : manifeste illisible' },
-        };
-        const lang = TEXTS[new URLSearchParams(location.search).get('lang')] ? new URLSearchParams(location.search).get('lang') : 'en';
-        const t = (key, name) => TEXTS[lang][key].replace('{name}', name || '');
-        document.documentElement.lang = lang;
-
-        let manifest;
-        try {
-          manifest = await (await fetch('./cogs-plugin-manifest.json')).json();
-        } catch (e) {
-          $('text').textContent = t('manifest');
-          return;
-        }
-        const cogs = new COGS.CogsConnection(manifest);
-
-        const talkback = TalkbackReceiver.attach(cogs, {
-          onState(s) {
-            $('dot').className = 'dot ' + (s.playing ? 'playing' : s.relay === 'connected' && s.soundEnabled ? 'ok' : 'ko');
-            $('text').textContent =
-              s.relay !== 'connected' ? t('unreachable') + (s.relay === 'lost' ? ' (' + s.relayUrl + ')' : '')
-              : !s.soundEnabled ? t('blocked')
-              : s.playing ? t('playing')
-              : t('ready', s.name);
-          },
-        });
-
-        const showStatus = () => ($('status').hidden = cogs.config['Show status'] === false);
-        cogs.addEventListener('config', showStatus);
-
-        window.__talkback = { get cogs() { return cogs; }, get recepteur() { return talkback.engine; }, talkback }; // diagnostics and tests
-      })();
-    </script>
+    <script src="./ecran.js"></script>
   </body>
 </html>
