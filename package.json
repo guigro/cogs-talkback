@@ -1,0 +1,21 @@
+{
+  "name": "cogs-talkback",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Parler depuis l'ordi COGS vers les Media Masters, en direct ou en message enregistré",
+  "type": "module",
+  "scripts": {
+    "start": "node relay/server.js",
+    "test": "node --test tests/*.test.js",
+    "test:navigateur": "node tests/navigateur/e2e.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "playwright-core": "1.56.1"
+  }
+}

@@ -1,0 +1,64 @@
+:root {
+  color-scheme: dark;
+  --fond: #0d0f12;
+  --carte: #16191e;
+  --bord: #2a2f37;
+  --texte: #e8eaed;
+  --doux: #9aa0a6;
+  --vert: #34a853;
+  --rouge: #ea4335;
+  --ambre: #fbbc04;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 15px/1.45 system-ui, -apple-system, Segoe UI, sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--bord); }
+h1 { font-size: 18px; margin: 0; letter-spacing: 0.02em; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--doux); margin: 0 0 12px; font-weight: 600; }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; padding: 16px 20px 40px; max-width: 1200px; margin: 0 auto; }
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 16px; }
+.large { grid-column: 1 / -1; }
+.ligne { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.options { margin-top: 10px; color: var(--doux); font-size: 14px; }
+.aide { color: var(--doux); font-size: 13px; margin: 10px 0 0; display: block; }
+.badge { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: #2a2f37; }
+.badge.ok { background: rgba(52, 168, 83, 0.18); color: #81c995; }
+.badge.ko { background: rgba(234, 67, 53, 0.18); color: #f28b82; }
+button, select { font: inherit; color: inherit; }
+select { background: #0f1115; border: 1px solid var(--bord); border-radius: 8px; padding: 8px 10px; min-width: 0; flex: 1; }
+button.secondaire { background: #23272e; border: 1px solid var(--bord); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+button.secondaire:hover { background: #2b3038; }
+.vumetre { height: 10px; border-radius: 6px; background: #0f1115; border: 1px solid var(--bord); margin-top: 12px; overflow: hidden; }
+#niveau { height: 100%; width: 0; background: linear-gradient(90deg, var(--vert), var(--ambre) 75%, var(--rouge)); transition: width 60ms linear; }
+
+.bascule { display: flex; gap: 8px; }
+.bascule label { flex: 1; }
+.bascule input { position: absolute; opacity: 0; pointer-events: none; }
+.bascule span { display: block; text-align: center; padding: 10px; border-radius: 10px; border: 1px solid var(--bord); cursor: pointer; }
+.bascule input:checked + span { background: #23272e; border-color: var(--ambre); color: var(--ambre); }
+.bascule input:focus-visible + span { outline: 2px solid var(--ambre); outline-offset: 2px; }
+
+.cibles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.cible { position: relative; min-height: 96px; border-radius: 14px; border: 1px solid var(--bord); background: #1d2127; padding: 14px; text-align: left; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; transition: transform 80ms ease, background 120ms ease; }
+.cible:hover { background: #232830; }
+.cible:active { transform: scale(0.98); }
+.cible .titre { font-weight: 600; font-size: 16px; display: block; }
+.cible .detail { color: var(--doux); font-size: 12px; display: block; margin-top: 4px; }
+.cible.tous { border-color: #3c4350; }
+.cible.groupe .titre::before { content: attr(data-prefixe) ' · '; color: var(--doux); font-weight: 400; }
+.cible.parle { background: #3a2f0b; border-color: var(--ambre); box-shadow: 0 0 0 3px rgba(251, 188, 4, 0.25) inset; }
+.cible.parle .detail { color: var(--ambre); }
+.cible.vide { opacity: 0.45; }
+.cible .avert { color: #f28b82; }
+
+.liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.liste li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 10px; }
+.liste .quand { min-width: 120px; color: var(--doux); font-variant-numeric: tabular-nums; }
+.liste audio { height: 32px; flex: 1; min-width: 200px; }
+.liste select { flex: 0 1 180px; }
+.journal { margin: 0; padding-left: 18px; color: var(--doux); font-size: 13px; max-height: 180px; overflow: auto; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { main { padding: 12px 16px 32px; } }
+
+/* langue */
+.langue { margin-left: auto; display: flex; gap: 4px; }
+.langue button { background: transparent; border: 1px solid var(--bord); border-radius: 6px; padding: 3px 8px; font-size: 12px; color: var(--doux); cursor: pointer; }
+.langue button[aria-pressed='true'] { color: var(--ambre); border-color: var(--ambre); }

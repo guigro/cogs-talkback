@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Talkback</title>
+    <link rel="stylesheet" href="regie.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Talkback</h1>
+      <span id="etat-relais" class="badge ko" data-t="relaisKo">Relais déconnecté</span>
+      <div class="langue" role="group" id="choix-langue">
+        <button type="button" data-langue="fr" lang="fr">FR</button>
+        <button type="button" data-langue="en" lang="en">EN</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="carte" id="bloc-micro">
+        <h2 data-t="micro">Micro</h2>
+        <div class="ligne">
+          <button id="autoriser" class="secondaire" data-t="autoriser">Autoriser le micro</button>
+          <select id="choix-micro" disabled><option data-t="aucunMicro">Aucun micro</option></select>
+        </div>
+        <div class="vumetre" id="vumetre" aria-label="Niveau du micro"><div id="niveau"></div></div>
+        <div class="ligne options">
+          <label><input type="checkbox" id="opt-bruit" checked /> <span data-t="reductionBruit">Réduction de bruit</span></label>
+          <label><input type="checkbox" id="opt-gain" checked /> <span data-t="gainAuto">Gain automatique</span></label>
+          <label><input type="checkbox" id="opt-echo" /> <span data-t="antiEcho">Anti-écho</span></label>
+        </div>
+        <p id="msg-micro" class="aide"></p>
+      </section>
+
+      <section class="carte">
+        <h2 data-t="mode">Mode</h2>
+        <div class="bascule" role="radiogroup">
+          <label><input type="radio" name="mode" value="direct" checked /> <span data-t="direct">Direct</span></label>
+          <label><input type="radio" name="mode" value="enregistre" /> <span data-t="enregistre">Message enregistré</span></label>
+        </div>
+        <label class="aide"><input type="checkbox" id="opt-verrou" /> <span data-t="verrou">Un clic pour parler, un clic pour arrêter (au lieu de rester appuyé)</span></label>
+        <p class="aide" id="aide-mode" data-t="aideDirect">Direct : la salle entend pendant que vous parlez.</p>
+      </section>
+
+      <section class="carte large">
+        <h2 data-t="parlerA">Parler à</h2>
+        <div id="cibles" class="cibles"></div>
+        <p class="aide" data-t="aideParler">Restez appuyé sur un bouton pour parler. Barre espace : parle à la dernière cible utilisée.</p>
+      </section>
+
+      <section class="carte large">
+        <h2 data-t="derniersMessages">Derniers messages</h2>
+        <ul id="enregistrements" class="liste"></ul>
+      </section>
+
+      <section class="carte large">
+        <h2 data-t="journal">Journal</h2>
+        <ol id="journal" class="journal"></ol>
+      </section>
+    </main>
+
+    <script src="textes.js"></script>
+    <script src="regie.js"></script>
+  </body>
+</html>

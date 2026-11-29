@@ -1,0 +1,9 @@
+{
+  "port": 12180,
+  "dossierEnregistrements": "enregistrements",
+  "garderMinutes": 60,
+  "maxFichiers": 200,
+  "groupes": {
+    "Tout l'étage": ["Ecran salle 1", "Ecran salle 2"]
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+enregistrements/
+config.json
+.DS_Store
+talkback-test/backups/
+talkback-test/assets/
+talkback-test/.encoded-assets/

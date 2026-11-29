@@ -1,0 +1,2525 @@
+{
+  "assets": {
+    "config": [
+      [
+        "Cast Spell.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Correct.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Creature Placed.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Crystal Placed.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Dragon Hurt.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Dragon Spawned.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "End Music.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Finale Music.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Goblin Hit.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Health Up.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Incorrect.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Intro Music.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Magic Button.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Magic Portal Opens.mp3",
+        {
+          "disableOptimization": true
+        }
+      ],
+      [
+        "Miss.mp3",
+        {
+          "disableOptimization": true
+        }
+      ]
+    ]
+  },
+  "channels": [
+    [
+      "Switch 1",
+      {
+        "type": "digital_input",
+        "patch": {
+          "type": "client",
+          "clientId": "Digital Master",
+          "portId": "1"
+        },
+        "options": {
+          "normally": "open",
+          "debounce": 20
+        }
+      }
+    ],
+    [
+      "Switch 2",
+      {
+        "type": "digital_input",
+        "patch": {
+          "type": "client",
+          "clientId": "Digital Master",
+          "portId": "2"
+        },
+        "options": {
+          "normally": "open",
+          "debounce": 20
+        }
+      }
+    ],
+    [
+      "Switch 3",
+      {
+        "type": "digital_input",
+        "patch": {
+          "type": "client",
+          "clientId": "Digital Master",
+          "portId": "3"
+        },
+        "options": {
+          "normally": "open",
+          "debounce": 20
+        }
+      }
+    ],
+    [
+      "Switch 4",
+      {
+        "type": "digital_input",
+        "patch": {
+          "type": "client",
+          "clientId": "Digital Master",
+          "portId": "4"
+        },
+        "options": {
+          "normally": "open",
+          "debounce": 20
+        }
+      }
+    ],
+    [
+      "Left Pedestal",
+      {
+        "type": "rfid_reader",
+        "patch": {
+          "type": "client",
+          "clientId": "RFID Master",
+          "portId": "1"
+        },
+        "options": {
+          "debounce": 650,
+          "antennaGain": 3
+        }
+      }
+    ],
+    [
+      "Centre Pedestal",
+      {
+        "type": "rfid_reader",
+        "patch": {
+          "type": "client",
+          "clientId": "RFID Master",
+          "portId": "2"
+        },
+        "options": {
+          "debounce": 650,
+          "antennaGain": 3
+        }
+      }
+    ],
+    [
+      "Right Pedestal",
+      {
+        "type": "rfid_reader",
+        "patch": {
+          "type": "client",
+          "clientId": "RFID Master",
+          "portId": "3"
+        },
+        "options": {
+          "debounce": 650,
+          "antennaGain": 3
+        }
+      }
+    ],
+    [
+      "Button 1",
+      {
+        "type": "digital_input",
+        "patch": {
+          "type": "client",
+          "clientId": "Digital Master",
+          "portId": "5"
+        },
+        "options": {
+          "normally": "open",
+          "debounce": 20
+        }
+      }
+    ],
+    [
+      "Button 2",
+      {
+        "type": "digital_input",
+        "patch": {
+          "type": "client",
+          "clientId": "Digital Master",
+          "portId": "6"
+        },
+        "options": {
+          "normally": "open",
+          "debounce": 20
+        }
+      }
+    ],
+    [
+      "Button 3",
+      {
+        "type": "digital_input",
+        "patch": {
+          "type": "client",
+          "clientId": "Digital Master",
+          "portId": "7"
+        },
+        "options": {
+          "normally": "open",
+          "debounce": 20
+        }
+      }
+    ],
+    [
+      "Button 4",
+      {
+        "type": "digital_input",
+        "patch": {
+          "type": "client",
+          "clientId": "Digital Master",
+          "portId": "8"
+        },
+        "options": {
+          "normally": "open",
+          "debounce": 20
+        }
+      }
+    ],
+    [
+      "Button 5",
+      {
+        "type": "digital_input",
+        "patch": {
+          "type": "client",
+          "clientId": "Digital Master",
+          "portId": "9"
+        },
+        "options": {
+          "normally": "open",
+          "debounce": 20
+        }
+      }
+    ],
+    [
+      "Dragon's Eye LED",
+      {
+        "type": "digital_output",
+        "patch": {
+          "type": "client",
+          "clientId": "DC Master",
+          "portId": "1"
+        },
+        "options": {
+          "momentary": 0
+        },
+        "attributeDefaults": {
+          "output": false
+        }
+      }
+    ],
+    [
+      "Goblin's Eye LED",
+      {
+        "type": "digital_output",
+        "patch": {
+          "type": "client",
+          "clientId": "DC Master",
+          "portId": "2"
+        },
+        "options": {
+          "momentary": 0
+        },
+        "attributeDefaults": {
+          "output": false
+        }
+      }
+    ],
+    [
+      "Crossbow Trigger",
+      {
+        "type": "digital_input",
+        "patch": {
+          "type": "client",
+          "clientId": "Digital Master",
+          "portId": "13"
+        },
+        "options": {
+          "normally": "open",
+          "debounce": 20
+        }
+      }
+    ]
+  ],
+  "clients": [
+    [
+      "Salle Test",
+      {
+        "type": "media_master",
+        "content": {
+          "type": "custom",
+          "protocol": "json",
+          "directoryName": "talkback-receiver",
+          "indexPath": "index.html",
+          "screen": {
+            "orientation": "normal",
+            "flip": "normal",
+            "background": {
+              "color": "#000000"
+            },
+            "layerOrder": [
+              "images",
+              "video",
+              "timer",
+              "textHint"
+            ]
+          },
+          "renderer": "electron",
+          "config": {},
+          "defaultState": {},
+          "stateExpressions": {},
+          "preloadAudio": "under 2MB",
+          "preloadVideo": "auto"
+        }
+      }
+    ],
+    [
+      "Digital Master",
+      {
+        "type": "digital_master",
+        "physicalPortNames": {
+          "1": "Switches",
+          "2": "Buttons 1",
+          "3": "Buttons 2",
+          "4": "Crossbow",
+          "5": "",
+          "6": "",
+          "7": "",
+          "8": ""
+        },
+        "physicalDigitalPortSettings": {
+          "1": {
+            "type": "digital_breakout"
+          },
+          "2": {
+            "type": "digital_breakout"
+          },
+          "3": {
+            "type": "digital_breakout"
+          },
+          "4": {
+            "type": "digital_breakout"
+          },
+          "5": {
+            "type": "digital_breakout"
+          },
+          "6": {
+            "type": "digital_breakout"
+          },
+          "7": {
+            "type": "digital_breakout"
+          },
+          "8": {
+            "type": "digital_breakout"
+          }
+        }
+      }
+    ],
+    [
+      "DC Master",
+      {
+        "type": "dc_master"
+      }
+    ],
+    [
+      "RFID Master",
+      {
+        "type": "rfid_master"
+      }
+    ]
+  ],
+  "project": {
+    "formatVersion": "5.9",
+    "locked": false
+  },
+  "resetChecks": [],
+  "rfid": {
+    "items": [
+      "Red Crystal",
+      "Green Crystal",
+      "Goblin",
+      "Dragon"
+    ],
+    "tags": []
+  },
+  "scenes": {
+    "system": {
+      "preShow": {
+        "variables": [],
+        "values": [],
+        "behaviors": []
+      },
+      "show": {
+        "notes": "COGS Escape Room Demo\n---------------------\n\nWelcome to the COGS Escape Room Demo!\n\nHere you'll find some examples of common escape room style puzzles so you can understand how they work in COGS.\n\nTo get started, press \"Run\" and then \"Start\" in the top bar, and follow the steps under the \"Instructions\" scene. Turn up your volume to hear the sounds and music!\n\nOnce you're done, head back here for pointers on where to look next.\n\n\n------------------------------------------------------\n\n\nWelcome back!\n\nNow you've played through the game, it's time to go and explore the different scenes to understand how the behaviours define the logic for that specific scene. Try modifying the behaviours to change how the game works - the best way to learn is by experimenting. You can view the notes in each scene for some more information on how that specific scene works.\n\nThis project has also been configured with some other features often used with escape rooms, such as text hints and a timer. You can find out more about how these work by pressing the 'Help' button at the bottom left, selecting 'Tutorials' and then searching for the appropriate tutorial.",
+        "variables": [
+          [
+            "Creature",
+            {
+              "type": "option",
+              "options": [
+                "Goblin",
+                "Dragon"
+              ],
+              "default": "Goblin"
+            }
+          ],
+          [
+            "InstructionMessageIndex",
+            {
+              "type": "number",
+              "min": 0,
+              "integer": true,
+              "default": 0
+            }
+          ]
+        ],
+        "values": [],
+        "behaviors": [
+          {
+            "do": [
+              {
+                "type": "audio_play_clip",
+                "file": "Intro Music.mp3",
+                "volume": 0.4,
+                "output": {
+                  "type": "local"
+                }
+              }
+            ],
+            "type": "when",
+            "when": {
+              "template": {
+                "type": "show_started"
+              }
+            },
+            "name": "Show started"
+          },
+          {
+            "do": [
+              {
+                "type": "update_values",
+                "updates": [
+                  {
+                    "type": "variable",
+                    "variableScope": "show",
+                    "variableName": "InstructionMessageIndex",
+                    "value": 22
+                  }
+                ]
+              },
+              {
+                "type": "audio_set_clip_volume",
+                "file": "Finale Music.mp3",
+                "volume": 0,
+                "fade": 2
+              },
+              {
+                "type": "audio_play_clip",
+                "file": "End Music.mp3",
+                "volume": 0.7,
+                "output": {
+                  "type": "local"
+                }
+              }
+            ],
+            "type": "when",
+            "when": {
+              "template": {
+                "type": "show_finished"
+              }
+            },
+            "name": "Show finished"
+          }
+        ]
+      }
+    },
+    "user": [
+      [
+        "Instructions",
+        {
+          "startTrigger": {
+            "type": "when",
+            "when": {
+              "template": {
+                "type": "show_started"
+              }
+            }
+          },
+          "hidden": false,
+          "optional": true,
+          "restartable": false,
+          "dashboard": [
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "",
+                  "alignment": "center",
+                  "widgets": [
+                    {
+                      "type": "custom_value",
+                      "value": {
+                        "expression": "scene.values.messages?.[show.variables.InstructionMessageIndex.value]"
+                      },
+                      "displayType": "string",
+                      "colors": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "",
+                  "alignment": "center",
+                  "widgets": [
+                    {
+                      "type": "button",
+                      "label": "Continue",
+                      "actions": [
+                        {
+                          "type": "update_values",
+                          "updates": [
+                            {
+                              "type": "variable",
+                              "variableScope": "show",
+                              "variableName": "InstructionMessageIndex",
+                              "value": {
+                                "template": {
+                                  "type": "increment",
+                                  "delta": 1
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "audio_play_clip",
+                          "file": "Magic Button.mp3",
+                          "volume": 1,
+                          "output": {
+                            "type": "local"
+                          }
+                        }
+                      ],
+                      "icon": "forward",
+                      "enabled": {
+                        "expression": "scene.values.continue_active?.[show.variables.InstructionMessageIndex.value]"
+                      },
+                      "colors": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "variables": [
+            [
+              "Message",
+              {
+                "type": "string",
+                "default": ""
+              }
+            ]
+          ],
+          "values": [
+            {
+              "key": "messages",
+              "value": {
+                "expression": "[\n  \"Waiting to start...\",\n  \"Welcome to the COGS Escape Room Demo project! Press 'Continue' when you're ready to start.\",\n  \"You can see there's currently just one scene in play called 'Switches'. We'll need to complete the puzzle in order to progress through the game.\",\n  \"As we don't have any actual hardware connected, we'll need to simulate the flipping of those switches.\",\n  \"Open the 'Overrides' panel on the left, and then under 'Inputs' look for the four 'Switch' input channels, and flip them all to ON.\",\n  \"Great! Remember that once you have the actual switches connected to COGS, you won't see the channels in the 'Overrides' tab any more.\",\n  \"We now have two scenes active at once. This is because they are configured to start when the 'Switches' scene finishes.\",\n  \"In the 'Setup' panel of each scene you can configure when it starts. This allows you to change the flow between scenes for your particular game.\",\n  \"Let's look at the RFID scene first. RFID is often used when we want to know exactly which object has been placed where.\",\n  \"In this example we have 3 'pedestals' and the players can place different items on each pedestal.\",\n  \"The puzzle is configured so that the correct placement is 'Red Crystal' on the left, 'Green Crystal' on the right, and either the 'Goblin' or the 'Dragon' in the centre.\",\n  \"We'll soon see how the choice of which is placed in the centre can affect later gameplay.\",\n  \"Go ahead and use the Overrides again to simulate placing items.\",\n  \"Great! Now onto the Sequence puzzle. This scene uses some more advanced behaviours to create a sequence that the players must complete.\",\n  \"Use the 'Button' input overrides to complete the sequence - the correct order is 2,1,3,5,4\",\n  \"Great! Now that you've completed both the 'RFID' and 'Sequence' puzzles, the 'Finale' scene has started.\",\n  \"In the finale, the players need to battle the creature they previously summoned in the RFID puzzle (goblin or dragon).\",\n  \"This is an example of tracking a previous decision made by players and it later affecting the game.\",\n  \"The two creatures have different health, and behave slightly differently.\",\n  \"You can simulate firing at the creature using the 'Crossbow Trigger' input. The creature's health will only reduce when it is in range!\",\n  \"Notice that there are also GM buttons for adding and removing health, which can be used to dynamically increase or decrease the difficulty.\",\n  \"Go ahead and reduce the creature's health to 0 by simulating the crossbow and/or using the GM buttons to complete the game.\",\n  \"Great! The show has now finished and the Show Report is showing. You can now press 'Reset' which will ready the game to be played again.\"\n]"
+              }
+            },
+            {
+              "key": "continue_active",
+              "value": {
+                "expression": "[\n  false,\n  true,\n  true,\n  true,\n  false,\n  true,\n  true,\n  true,\n  true,\n  true,\n  true,\n  true,\n  false,\n  true,\n  false,\n  true,\n  true,\n  true,\n  true,\n  true,\n  true,\n  false,\n  false\n]"
+              }
+            }
+          ],
+          "behaviors": [
+            {
+              "do": [
+                {
+                  "type": "update_values",
+                  "updates": [
+                    {
+                      "type": "variable",
+                      "variableScope": "show",
+                      "variableName": "InstructionMessageIndex",
+                      "value": 1
+                    }
+                  ]
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "scene_started"
+                }
+              },
+              "name": "Welcome Message"
+            }
+          ],
+          "notes": "Instructions\n------------\n\nThis scene is here to generate the instructions that you follow along when running the game in this demo. Therefore it doesn't actually form part of the game's logic and you can ignore it when thinking about how you'd put together your own Escape Room project."
+        }
+      ],
+      [
+        "Switches",
+        {
+          "startTrigger": {
+            "type": "when",
+            "when": {
+              "template": {
+                "type": "show_started"
+              }
+            }
+          },
+          "hidden": false,
+          "optional": false,
+          "restartable": false,
+          "dashboard": [
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "This is a simple switches style puzzle.",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "Once all the switches are in the correct position, the puzzle is complete.",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "This same setup can be used for many different puzzle types where the aim is to have one or more things in the 'correct' state.",
+                  "alignment": "left",
+                  "widgets": []
+                }
+              ]
+            },
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "Switch 1",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "channel",
+                        "channelName": "Switch 1",
+                        "channelType": "digital_input",
+                        "channelAttributeName": "input"
+                      },
+                      "writable": false,
+                      "colors": []
+                    }
+                  ]
+                },
+                {
+                  "label": "Switch 2",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "channel",
+                        "channelName": "Switch 2",
+                        "channelType": "digital_input",
+                        "channelAttributeName": "input"
+                      },
+                      "writable": false,
+                      "colors": []
+                    }
+                  ]
+                },
+                {
+                  "label": "Switch 3",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "channel",
+                        "channelName": "Switch 3",
+                        "channelType": "digital_input",
+                        "channelAttributeName": "input"
+                      },
+                      "writable": false,
+                      "colors": []
+                    }
+                  ]
+                },
+                {
+                  "label": "Switch 4",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "channel",
+                        "channelName": "Switch 4",
+                        "channelType": "digital_input",
+                        "channelAttributeName": "input"
+                      },
+                      "writable": false,
+                      "colors": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "variables": [
+            [
+              "Room Power Level",
+              {
+                "type": "number",
+                "min": 0,
+                "integer": true,
+                "default": 0,
+                "max": 100
+              }
+            ]
+          ],
+          "values": [],
+          "behaviors": [
+            {
+              "do": [
+                {
+                  "type": "finish_scene",
+                  "scene": "Switches"
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Switch 1",
+                      "channelType": "digital_input",
+                      "channelAttributeName": "input",
+                      "value": true
+                    },
+                    {
+                      "type": "channel",
+                      "channelName": "Switch 2",
+                      "channelType": "digital_input",
+                      "channelAttributeName": "input",
+                      "value": true
+                    },
+                    {
+                      "type": "channel",
+                      "channelName": "Switch 3",
+                      "channelType": "digital_input",
+                      "channelAttributeName": "input",
+                      "value": true
+                    },
+                    {
+                      "type": "channel",
+                      "channelName": "Switch 4",
+                      "channelType": "digital_input",
+                      "channelAttributeName": "input",
+                      "value": true
+                    }
+                  ]
+                }
+              },
+              "name": "All Switches On"
+            },
+            {
+              "do": [
+                {
+                  "type": "update_values",
+                  "updates": [
+                    {
+                      "type": "variable",
+                      "variableScope": "show",
+                      "variableName": "InstructionMessageIndex",
+                      "value": 5
+                    }
+                  ]
+                },
+                {
+                  "type": "audio_play_clip",
+                  "file": "Magic Portal Opens.mp3",
+                  "volume": 1,
+                  "output": {
+                    "type": "local"
+                  }
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "scene_finished"
+                }
+              },
+              "name": "Scene finished"
+            }
+          ],
+          "notes": "Switches\n--------\n\nThis scene shows how to create one of the simplest types of interaction. The puzzle will complete when a number of \"inputs\" are in the correct state. To achieve this the \"States Match\" behaviour template is used which says: \"Run once all these inputs are in a certain state\". The behaviour named \"All Switches On\" is where this logic is defined."
+        }
+      ],
+      [
+        "RFID",
+        {
+          "startTrigger": {
+            "type": "when",
+            "when": {
+              "template": {
+                "type": "other_scenes_finished",
+                "scenes": [
+                  "Switches"
+                ]
+              }
+            }
+          },
+          "hidden": false,
+          "optional": false,
+          "restartable": false,
+          "dashboard": [
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "This is an RFID style puzzle.",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "RFID readers allow use to know exactly which objects are placed where.",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "In this case, the correct solution is to place the 'Red Crystal' on the left pedestal, the 'Green Crystal' on the right pedestal, and either the 'Goblin' or \"Dragon' on the centre pedestal.",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "When completed, either the Dragon's or Goblin's Eye will turn on. In the game this could be a light such as an LED.",
+                  "alignment": "left",
+                  "widgets": []
+                }
+              ]
+            },
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "Pedestals",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "Left",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "channel",
+                        "channelType": "rfid_reader",
+                        "channelName": "Left Pedestal",
+                        "channelAttributeName": "tag"
+                      },
+                      "writable": false,
+                      "colors": [
+                        {
+                          "color": "green",
+                          "matchValue": "Red Crystal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "label": "Centre",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "channel",
+                        "channelType": "rfid_reader",
+                        "channelName": "Centre Pedestal",
+                        "channelAttributeName": "tag"
+                      },
+                      "writable": false,
+                      "colors": []
+                    }
+                  ]
+                },
+                {
+                  "label": "Right",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "channel",
+                        "channelType": "rfid_reader",
+                        "channelName": "Right Pedestal",
+                        "channelAttributeName": "tag"
+                      },
+                      "writable": false,
+                      "colors": [
+                        {
+                          "color": "green",
+                          "matchValue": "Green Crystal"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "Dragon's Eye",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "channel",
+                        "channelName": "Dragon's Eye LED",
+                        "channelType": "digital_output",
+                        "channelAttributeName": "output"
+                      },
+                      "writable": false,
+                      "colors": []
+                    }
+                  ]
+                },
+                {
+                  "label": "Goblin's Eye",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "channel",
+                        "channelName": "Goblin's Eye LED",
+                        "channelType": "digital_output",
+                        "channelAttributeName": "output"
+                      },
+                      "writable": false,
+                      "colors": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "variables": [],
+          "values": [],
+          "behaviors": [
+            {
+              "do": [
+                {
+                  "type": "audio_play_clip",
+                  "file": "Crystal Placed.mp3",
+                  "volume": 1,
+                  "output": {
+                    "type": "local"
+                  }
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Left Pedestal",
+                      "channelType": "rfid_reader",
+                      "channelAttributeName": "tag",
+                      "value": "Red Crystal"
+                    }
+                  ]
+                }
+              },
+              "name": "Red Crystal Placed"
+            },
+            {
+              "do": [
+                {
+                  "type": "audio_play_clip",
+                  "file": "Crystal Placed.mp3",
+                  "volume": 1,
+                  "output": {
+                    "type": "local"
+                  }
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Right Pedestal",
+                      "channelType": "rfid_reader",
+                      "channelAttributeName": "tag",
+                      "value": "Green Crystal"
+                    }
+                  ]
+                }
+              },
+              "name": "Green Crystal Placed"
+            },
+            {
+              "do": [
+                {
+                  "type": "update_values",
+                  "updates": [
+                    {
+                      "type": "variable",
+                      "variableScope": "show",
+                      "variableName": "Creature",
+                      "value": "Dragon"
+                    }
+                  ]
+                },
+                {
+                  "type": "audio_play_clip",
+                  "file": "Creature Placed.mp3",
+                  "volume": 1,
+                  "output": {
+                    "type": "local"
+                  }
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Centre Pedestal",
+                      "channelType": "rfid_reader",
+                      "channelAttributeName": "tag",
+                      "value": "Dragon"
+                    }
+                  ]
+                }
+              },
+              "name": "Dragon Placed"
+            },
+            {
+              "do": [
+                {
+                  "type": "update_values",
+                  "updates": [
+                    {
+                      "type": "variable",
+                      "variableScope": "show",
+                      "variableName": "Creature",
+                      "value": "Goblin"
+                    }
+                  ]
+                },
+                {
+                  "type": "audio_play_clip",
+                  "file": "Creature Placed.mp3",
+                  "volume": 1,
+                  "output": {
+                    "type": "local"
+                  }
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Centre Pedestal",
+                      "channelType": "rfid_reader",
+                      "channelAttributeName": "tag",
+                      "value": "Goblin"
+                    }
+                  ]
+                }
+              },
+              "name": "Goblin Placed"
+            },
+            {
+              "do": [
+                {
+                  "type": "finish_scene",
+                  "scene": "RFID"
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Left Pedestal",
+                      "channelType": "rfid_reader",
+                      "channelAttributeName": "tag",
+                      "value": "Red Crystal"
+                    },
+                    {
+                      "type": "channel",
+                      "channelName": "Centre Pedestal",
+                      "channelType": "rfid_reader",
+                      "channelAttributeName": "tag",
+                      "value": "Goblin"
+                    },
+                    {
+                      "type": "channel",
+                      "channelName": "Right Pedestal",
+                      "channelType": "rfid_reader",
+                      "channelAttributeName": "tag",
+                      "value": "Green Crystal"
+                    }
+                  ]
+                }
+              },
+              "name": "Goblin Conjured"
+            },
+            {
+              "do": [
+                {
+                  "type": "finish_scene",
+                  "scene": "RFID"
+                },
+                {
+                  "type": "audio_play_clip",
+                  "file": "Dragon Spawned.mp3",
+                  "volume": 1,
+                  "output": {
+                    "type": "local"
+                  }
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Left Pedestal",
+                      "channelType": "rfid_reader",
+                      "channelAttributeName": "tag",
+                      "value": "Red Crystal"
+                    },
+                    {
+                      "type": "channel",
+                      "channelName": "Centre Pedestal",
+                      "channelType": "rfid_reader",
+                      "channelAttributeName": "tag",
+                      "value": "Dragon"
+                    },
+                    {
+                      "type": "channel",
+                      "channelName": "Right Pedestal",
+                      "channelType": "rfid_reader",
+                      "channelAttributeName": "tag",
+                      "value": "Green Crystal"
+                    }
+                  ]
+                }
+              },
+              "name": "Dragon Conjured"
+            },
+            {
+              "do": [
+                {
+                  "type": "if_else",
+                  "ifs": [
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "show",
+                              "variableName": "Creature",
+                              "value": "Goblin"
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "update_values",
+                          "updates": [
+                            {
+                              "type": "channel",
+                              "channelName": "Goblin's Eye LED",
+                              "channelType": "digital_output",
+                              "channelAttributeName": "output",
+                              "value": true
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "update_values",
+                      "updates": [
+                        {
+                          "type": "channel",
+                          "channelName": "Dragon's Eye LED",
+                          "channelType": "digital_output",
+                          "channelAttributeName": "output",
+                          "value": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "scene_finished"
+                }
+              },
+              "name": "Scene finished"
+            },
+            {
+              "do": [
+                {
+                  "type": "update_values",
+                  "updates": [
+                    {
+                      "type": "variable",
+                      "variableScope": "show",
+                      "variableName": "InstructionMessageIndex",
+                      "value": 13
+                    }
+                  ]
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "scene_finished"
+                }
+              },
+              "name": "Scene finished - Instruction"
+            }
+          ],
+          "notes": "RFID\n----\n\nThis scene uses a slightly more complicated setup to imagine a puzzle using RFID readers to detect the position of certain objects on three pedestals.\n\nThere are additional behaviours to manage things like playing audio when items are placed, and tracking which 'creature' is placed on the centre pedestal.\n\nWe also introduce our first 'output' here - either the \"Dragon's Eye LED\" or \"Goblin's Eye LED\" channel will turn on when the scene completes, based on which one the player has picked."
+        }
+      ],
+      [
+        "Sequence",
+        {
+          "startTrigger": {
+            "type": "when",
+            "when": {
+              "template": {
+                "type": "other_scenes_finished",
+                "scenes": [
+                  "Switches"
+                ]
+              }
+            }
+          },
+          "hidden": false,
+          "optional": false,
+          "restartable": false,
+          "dashboard": [
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "This is a sequence style puzzle.",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "Rather than just being complete when items are placed correctly, it requires a number of inputs in the correct order.",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "The 'Button' overrides can be used to complete the sequence. The correct sequence is 2,1,3,5,4",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "Tip: When simulating 'button' style inputs from the overrides panel, hold down shift when clicking and the override will turn off again after clicking.",
+                  "alignment": "left",
+                  "widgets": []
+                }
+              ]
+            },
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "Progress",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "variable",
+                        "variableScope": "scene",
+                        "variableName": "Progress"
+                      },
+                      "writable": false,
+                      "colors": [
+                        {
+                          "color": "green",
+                          "matchValue": 5
+                        }
+                      ]
+                    },
+                    {
+                      "type": "custom_value",
+                      "displayType": "string",
+                      "icon": "slash-forward",
+                      "value": {
+                        "expression": "5"
+                      },
+                      "colors": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "variables": [
+            [
+              "Progress",
+              {
+                "type": "number",
+                "min": 0,
+                "integer": true,
+                "default": 0
+              }
+            ]
+          ],
+          "values": [],
+          "behaviors": [
+            {
+              "do": [
+                {
+                  "type": "if_else",
+                  "ifs": [
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "scene",
+                              "variableName": "Progress",
+                              "value": 1
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "trigger_behavior",
+                          "scene": {
+                            "type": "user"
+                          },
+                          "name": "Move Progress Forwards",
+                          "parameters": {}
+                        },
+                        {
+                          "type": "audio_play_clip",
+                          "file": "Correct.mp3",
+                          "volume": 1,
+                          "output": {
+                            "type": "local"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "trigger_behavior",
+                      "scene": {
+                        "type": "user"
+                      },
+                      "name": "Reset Sequence",
+                      "parameters": {}
+                    }
+                  ]
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Button 1",
+                      "channelType": "digital_input",
+                      "channelAttributeName": "input",
+                      "value": true
+                    }
+                  ]
+                }
+              },
+              "name": "Button 1 Pressed"
+            },
+            {
+              "do": [
+                {
+                  "type": "if_else",
+                  "ifs": [
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "scene",
+                              "variableName": "Progress",
+                              "value": 0
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "trigger_behavior",
+                          "scene": {
+                            "type": "user"
+                          },
+                          "name": "Move Progress Forwards",
+                          "parameters": {}
+                        },
+                        {
+                          "type": "audio_play_clip",
+                          "file": "Correct.mp3",
+                          "volume": 1,
+                          "output": {
+                            "type": "local"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "trigger_behavior",
+                      "scene": {
+                        "type": "user"
+                      },
+                      "name": "Reset Sequence",
+                      "parameters": {}
+                    }
+                  ]
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Button 2",
+                      "channelType": "digital_input",
+                      "channelAttributeName": "input",
+                      "value": true
+                    }
+                  ]
+                }
+              },
+              "name": "Button 2 Pressed"
+            },
+            {
+              "do": [
+                {
+                  "type": "if_else",
+                  "ifs": [
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "scene",
+                              "variableName": "Progress",
+                              "value": 2
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "trigger_behavior",
+                          "scene": {
+                            "type": "user"
+                          },
+                          "name": "Move Progress Forwards",
+                          "parameters": {}
+                        },
+                        {
+                          "type": "audio_play_clip",
+                          "file": "Correct.mp3",
+                          "volume": 1,
+                          "output": {
+                            "type": "local"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "trigger_behavior",
+                      "scene": {
+                        "type": "user"
+                      },
+                      "name": "Reset Sequence",
+                      "parameters": {}
+                    }
+                  ]
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Button 3",
+                      "channelType": "digital_input",
+                      "channelAttributeName": "input",
+                      "value": true
+                    }
+                  ]
+                }
+              },
+              "name": "Button 3 Pressed"
+            },
+            {
+              "do": [
+                {
+                  "type": "if_else",
+                  "ifs": [
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "scene",
+                              "variableName": "Progress",
+                              "value": 3
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "trigger_behavior",
+                          "scene": {
+                            "type": "user"
+                          },
+                          "name": "Move Progress Forwards",
+                          "parameters": {}
+                        },
+                        {
+                          "type": "audio_play_clip",
+                          "file": "Correct.mp3",
+                          "volume": 1,
+                          "output": {
+                            "type": "local"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "trigger_behavior",
+                      "scene": {
+                        "type": "user"
+                      },
+                      "name": "Reset Sequence",
+                      "parameters": {}
+                    }
+                  ]
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Button 5",
+                      "channelType": "digital_input",
+                      "channelAttributeName": "input",
+                      "value": true
+                    }
+                  ]
+                }
+              },
+              "name": "Button 5 Pressed"
+            },
+            {
+              "do": [
+                {
+                  "type": "if_else",
+                  "ifs": [
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "scene",
+                              "variableName": "Progress",
+                              "value": 4
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "trigger_behavior",
+                          "scene": {
+                            "type": "user"
+                          },
+                          "name": "Move Progress Forwards",
+                          "parameters": {}
+                        },
+                        {
+                          "type": "audio_play_clip",
+                          "file": "Correct.mp3",
+                          "volume": 1,
+                          "output": {
+                            "type": "local"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "trigger_behavior",
+                      "scene": {
+                        "type": "user"
+                      },
+                      "name": "Reset Sequence",
+                      "parameters": {}
+                    }
+                  ]
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Button 4",
+                      "channelType": "digital_input",
+                      "channelAttributeName": "input",
+                      "value": true
+                    }
+                  ]
+                }
+              },
+              "name": "Button 4 Pressed"
+            },
+            {
+              "do": [
+                {
+                  "type": "update_values",
+                  "updates": [
+                    {
+                      "type": "variable",
+                      "variableScope": "scene",
+                      "variableName": "Progress",
+                      "value": {
+                        "template": {
+                          "type": "increment",
+                          "delta": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "type": "manual",
+              "parameters": [],
+              "name": "Move Progress Forwards"
+            },
+            {
+              "do": [
+                {
+                  "type": "update_values",
+                  "updates": [
+                    {
+                      "type": "variable",
+                      "variableScope": "scene",
+                      "variableName": "Progress",
+                      "value": 0
+                    }
+                  ]
+                },
+                {
+                  "type": "audio_play_clip",
+                  "file": "Incorrect.mp3",
+                  "volume": 1,
+                  "output": {
+                    "type": "local"
+                  }
+                }
+              ],
+              "type": "manual",
+              "parameters": [],
+              "name": "Reset Sequence"
+            },
+            {
+              "do": [
+                {
+                  "type": "finish_scene",
+                  "scene": "Sequence"
+                },
+                {
+                  "type": "audio_play_clip",
+                  "file": "Cast Spell.mp3",
+                  "volume": 1,
+                  "output": {
+                    "type": "local"
+                  }
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "variable",
+                      "variableScope": "scene",
+                      "variableName": "Progress",
+                      "value": 5
+                    }
+                  ]
+                }
+              },
+              "name": "Sequence Complete"
+            },
+            {
+              "do": [],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "scene_finished"
+                }
+              },
+              "name": "Scene finished"
+            }
+          ],
+          "notes": "Sequence\n--------\n\nThis scene implements a more complicated puzzle where the player has to press a number of buttons in a certain order. In order to achieve this we need to remember where they're up to within the sequence. This is done with a \"Variable\" which tracks which step they are on, and allows us to perform the appropriate action when each button is pressed. The variables for a scene are defined in the \"Setup\" tab."
+        }
+      ],
+      [
+        "Finale",
+        {
+          "startTrigger": {
+            "type": "when",
+            "when": {
+              "template": {
+                "type": "other_scenes_finished",
+                "scenes": [
+                  "RFID",
+                  "Sequence"
+                ]
+              }
+            }
+          },
+          "hidden": false,
+          "optional": false,
+          "restartable": false,
+          "dashboard": [
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "This is the finale to the game.",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "Rather than solve a puzzle, the 'creature' needs to be defeated by firing the crossbow at it when it is in range.",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "Once its 'health' has been reduced to 0, the game is won!",
+                  "alignment": "left",
+                  "widgets": []
+                },
+                {
+                  "label": "Notice that there are GM buttons for modifying the health, allowing for dynamic difficulty.",
+                  "alignment": "left",
+                  "widgets": []
+                }
+              ]
+            },
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "Creature",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "variable",
+                        "variableScope": "show",
+                        "variableName": "Creature"
+                      },
+                      "writable": false,
+                      "colors": []
+                    }
+                  ]
+                },
+                {
+                  "label": "In Range",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "variable",
+                        "variableScope": "scene",
+                        "variableName": "in Range"
+                      },
+                      "writable": false,
+                      "colors": []
+                    }
+                  ]
+                },
+                {
+                  "label": "Creature Health",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "value",
+                      "source": {
+                        "type": "variable",
+                        "variableScope": "scene",
+                        "variableName": "Health"
+                      },
+                      "writable": false,
+                      "colors": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "",
+              "rows": [
+                {
+                  "label": "Modify Health",
+                  "alignment": "right",
+                  "widgets": [
+                    {
+                      "type": "button",
+                      "label": "Down",
+                      "actions": [
+                        {
+                          "type": "update_values",
+                          "updates": [
+                            {
+                              "type": "variable",
+                              "variableScope": "scene",
+                              "variableName": "Health",
+                              "value": {
+                                "template": {
+                                  "type": "decrement",
+                                  "delta": 1
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "if_else",
+                          "ifs": [
+                            {
+                              "condition": {
+                                "template": {
+                                  "type": "values_match",
+                                  "values": [
+                                    {
+                                      "type": "variable",
+                                      "variableScope": "show",
+                                      "variableName": "Creature",
+                                      "value": "Goblin"
+                                    }
+                                  ]
+                                }
+                              },
+                              "actions": [
+                                {
+                                  "type": "audio_play_clip",
+                                  "file": "Goblin Hit.mp3",
+                                  "volume": 1,
+                                  "output": {
+                                    "type": "local"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "condition": {
+                                "template": {
+                                  "type": "values_match",
+                                  "values": [
+                                    {
+                                      "type": "variable",
+                                      "variableScope": "show",
+                                      "variableName": "Creature",
+                                      "value": "Dragon"
+                                    }
+                                  ]
+                                }
+                              },
+                              "actions": [
+                                {
+                                  "type": "audio_play_clip",
+                                  "file": "Dragon Hurt.mp3",
+                                  "volume": 1,
+                                  "output": {
+                                    "type": "local"
+                                  }
+                                }
+                              ]
+                            }
+                          ],
+                          "else": []
+                        }
+                      ],
+                      "icon": "arrow-down",
+                      "colors": []
+                    },
+                    {
+                      "type": "button",
+                      "label": "Up",
+                      "actions": [
+                        {
+                          "type": "update_values",
+                          "updates": [
+                            {
+                              "type": "variable",
+                              "variableScope": "scene",
+                              "variableName": "Health",
+                              "value": {
+                                "template": {
+                                  "type": "increment",
+                                  "delta": 1
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "audio_play_clip",
+                          "file": "Health Up.mp3",
+                          "volume": 1,
+                          "output": {
+                            "type": "local"
+                          }
+                        }
+                      ],
+                      "icon": "arrow-up",
+                      "colors": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "variables": [
+            [
+              "in Range",
+              {
+                "type": "boolean",
+                "default": false
+              }
+            ],
+            [
+              "Health",
+              {
+                "type": "number",
+                "min": 0,
+                "integer": true,
+                "default": 0
+              }
+            ]
+          ],
+          "values": [],
+          "behaviors": [
+            {
+              "do": [
+                {
+                  "type": "audio_play_clip",
+                  "file": "Finale Music.mp3",
+                  "volume": 0.4,
+                  "output": {
+                    "type": "local"
+                  },
+                  "loop": true
+                },
+                {
+                  "type": "if_else",
+                  "ifs": [
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "show",
+                              "variableName": "Creature",
+                              "value": "Goblin"
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "update_values",
+                          "updates": [
+                            {
+                              "type": "variable",
+                              "variableScope": "scene",
+                              "variableName": "Health",
+                              "value": 10
+                            }
+                          ]
+                        },
+                        {
+                          "type": "trigger_behavior",
+                          "scene": {
+                            "type": "user"
+                          },
+                          "name": "Goblin Loop",
+                          "parameters": {}
+                        }
+                      ]
+                    },
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "show",
+                              "variableName": "Creature",
+                              "value": "Dragon"
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "update_values",
+                          "updates": [
+                            {
+                              "type": "variable",
+                              "variableScope": "scene",
+                              "variableName": "Health",
+                              "value": 16
+                            }
+                          ]
+                        },
+                        {
+                          "type": "trigger_behavior",
+                          "scene": {
+                            "type": "user"
+                          },
+                          "name": "Dragon Loop",
+                          "parameters": {}
+                        }
+                      ]
+                    }
+                  ],
+                  "else": [],
+                  "elseCollapsed": true
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "scene_started"
+                }
+              },
+              "name": "Scene started"
+            },
+            {
+              "do": [
+                {
+                  "type": "loop",
+                  "control": {
+                    "type": "number_of_times",
+                    "loops": "forever"
+                  },
+                  "actions": [
+                    {
+                      "type": "delay",
+                      "delay": 1.5
+                    },
+                    {
+                      "type": "update_values",
+                      "updates": [
+                        {
+                          "type": "variable",
+                          "variableScope": "scene",
+                          "variableName": "in Range",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "type": "delay",
+                      "delay": 0.75
+                    },
+                    {
+                      "type": "update_values",
+                      "updates": [
+                        {
+                          "type": "variable",
+                          "variableScope": "scene",
+                          "variableName": "in Range",
+                          "value": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "manual",
+              "parameters": [],
+              "name": "Goblin Loop"
+            },
+            {
+              "do": [
+                {
+                  "type": "loop",
+                  "control": {
+                    "type": "number_of_times",
+                    "loops": "forever"
+                  },
+                  "actions": [
+                    {
+                      "type": "delay",
+                      "delay": 3
+                    },
+                    {
+                      "type": "update_values",
+                      "updates": [
+                        {
+                          "type": "variable",
+                          "variableScope": "scene",
+                          "variableName": "in Range",
+                          "value": true
+                        }
+                      ]
+                    },
+                    {
+                      "type": "delay",
+                      "delay": 2
+                    },
+                    {
+                      "type": "update_values",
+                      "updates": [
+                        {
+                          "type": "variable",
+                          "variableScope": "scene",
+                          "variableName": "in Range",
+                          "value": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "type": "manual",
+              "parameters": [],
+              "name": "Dragon Loop"
+            },
+            {
+              "do": [
+                {
+                  "type": "if_else",
+                  "ifs": [
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "scene",
+                              "variableName": "in Range",
+                              "value": true
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "trigger_behavior",
+                          "scene": {
+                            "type": "user"
+                          },
+                          "name": "Hit",
+                          "parameters": {}
+                        }
+                      ]
+                    },
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "scene",
+                              "variableName": "in Range",
+                              "value": false
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "trigger_behavior",
+                          "scene": {
+                            "type": "user"
+                          },
+                          "name": "Miss",
+                          "parameters": {}
+                        }
+                      ]
+                    }
+                  ],
+                  "else": []
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "channel",
+                      "channelName": "Crossbow Trigger",
+                      "channelType": "digital_input",
+                      "channelAttributeName": "input",
+                      "value": true
+                    }
+                  ]
+                }
+              },
+              "name": "Fire"
+            },
+            {
+              "do": [
+                {
+                  "type": "if_else",
+                  "ifs": [
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "show",
+                              "variableName": "Creature",
+                              "value": "Goblin"
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "audio_play_clip",
+                          "file": "Goblin Hit.mp3",
+                          "volume": 1,
+                          "output": {
+                            "type": "local"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "condition": {
+                        "template": {
+                          "type": "values_match",
+                          "values": [
+                            {
+                              "type": "variable",
+                              "variableScope": "show",
+                              "variableName": "Creature",
+                              "value": "Dragon"
+                            }
+                          ]
+                        }
+                      },
+                      "actions": [
+                        {
+                          "type": "audio_play_clip",
+                          "file": "Dragon Hurt.mp3",
+                          "volume": 1,
+                          "output": {
+                            "type": "local"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "else": [],
+                  "elseCollapsed": true
+                },
+                {
+                  "type": "update_values",
+                  "updates": [
+                    {
+                      "type": "variable",
+                      "variableScope": "scene",
+                      "variableName": "Health",
+                      "value": {
+                        "template": {
+                          "type": "decrement",
+                          "delta": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              ],
+              "type": "manual",
+              "parameters": [],
+              "name": "Hit"
+            },
+            {
+              "do": [
+                {
+                  "type": "audio_play_clip",
+                  "file": "Miss.mp3",
+                  "volume": 1,
+                  "output": {
+                    "type": "local"
+                  }
+                }
+              ],
+              "type": "manual",
+              "parameters": [],
+              "name": "Miss"
+            },
+            {
+              "do": [
+                {
+                  "type": "finish_scene",
+                  "scene": "Finale"
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "values_match",
+                  "values": [
+                    {
+                      "type": "variable",
+                      "variableScope": "scene",
+                      "variableName": "Health",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              "name": "Health Depleted"
+            },
+            {
+              "do": [
+                {
+                  "type": "update_values",
+                  "updates": [
+                    {
+                      "type": "variable",
+                      "variableScope": "show",
+                      "variableName": "InstructionMessageIndex",
+                      "value": 15
+                    }
+                  ]
+                }
+              ],
+              "type": "when",
+              "when": {
+                "template": {
+                  "type": "scene_started"
+                }
+              },
+              "name": "Scene started - Instruction"
+            }
+          ],
+          "notes": "Finale\n------\n\nThis scene represents a game finale which is less of a puzzle and more of a challenge. The players have to \"shoot\" at the creature that they summoned (Goblin or Dragon) and the game is won once its health is reduced to 0.\n\nThis shows how we can track an earlier player choice with a \"Show Variable\". Show variables are accessible from any scene. We can then vary the behaviour of the game based on this player choice. In this case that is represented by the two creature having different amounts of starting health, playing different sound effects, and appearing within range with different timings."
+        }
+      ]
+    ]
+  },
+  "show": {
+    "name": "talkback-test",
+    "showTimeElapsed": true,
+    "sceneDashboardsRows": 1,
+    "runViewWhenShowStarts": ""
+  },
+  "textHints": {
+    "customHintsEnabled": true,
+    "hints": [
+      {
+        "text": "Have you tried turning on all of the switches at the same time?"
+      },
+      {
+        "text": "The crystals should stand either side of the creature"
+      },
+      {
+        "text": "Maybe those crystals need to swap places?"
+      },
+      {
+        "text": "I don't think that sequence of button presses was quite right.."
+      },
+      {
+        "text": "You can only hit the creature when it is in range!"
+      }
+    ]
+  },
+  "timer": {
+    "startsWithShow": true,
+    "duration": 300,
+    "allowAboveDuration": false,
+    "allowBelowZero": false
+  }
+}

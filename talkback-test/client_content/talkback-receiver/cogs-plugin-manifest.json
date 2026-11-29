@@ -1,0 +1,78 @@
+{
+  "name": "Talkback receiver",
+  "description": "Plays in the room the voice sent from the Talkback control room (live or recorded message)",
+  "version": "0.1.0",
+  "minCogsVersion": "4.11.0",
+  "config": [
+    {
+      "name": "Talkback name",
+      "value": {
+        "type": "string",
+        "default": ""
+      }
+    },
+    {
+      "name": "Relay port",
+      "value": {
+        "type": "number",
+        "integer": true,
+        "min": 1,
+        "max": 65535,
+        "default": 12180
+      }
+    },
+    {
+      "name": "Relay address",
+      "value": {
+        "type": "string",
+        "default": ""
+      }
+    },
+    {
+      "name": "Volume",
+      "value": {
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "default": 100
+      }
+    },
+    {
+      "name": "Show status",
+      "value": {
+        "type": "boolean",
+        "default": true
+      }
+    }
+  ],
+  "events": {
+    "fromCogs": [
+      {
+        "name": "Cut voice"
+      }
+    ],
+    "toCogs": [
+      {
+        "name": "Voice received"
+      }
+    ]
+  },
+  "state": [
+    {
+      "name": "Relay connected",
+      "value": {
+        "type": "boolean",
+        "default": false
+      },
+      "writableFromClient": true
+    },
+    {
+      "name": "Voice playing",
+      "value": {
+        "type": "boolean",
+        "default": false
+      },
+      "writableFromClient": true
+    }
+  ]
+}
