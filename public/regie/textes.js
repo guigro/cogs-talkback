@@ -1,5 +1,5 @@
 // Textes de la régie, en français et en anglais.
-// Langue : ?lang=fr|en dans l'adresse, sinon le dernier choix, sinon la langue du navigateur.
+// Langue : ?lang=fr|en dans l'adresse, sinon le dernier choix (boutons FR / EN), sinon l'anglais.
 window.TalkbackTextes = {
   fr: {
     titrePage: 'Talkback, régie',

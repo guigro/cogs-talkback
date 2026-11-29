@@ -1,0 +1,6 @@
+{
+  "name": "Existing screen",
+  "description": "Fake existing custom content: no Talkback entries in its manifest",
+  "version": "1.0.0",
+  "config": [{ "name": "Background", "value": { "type": "string", "default": "#123" } }]
+}

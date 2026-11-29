@@ -17,8 +17,13 @@ const relais = spawn(process.execPath, [path.join(PROJET, 'relay/server.js')], {
   env: { ...process.env, PORT: '12180', TALKBACK_CONFIG: path.join(tmp, 'config.json'), TALKBACK_ENREGISTREMENTS: path.join(tmp, 'enr') },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
-await new Promise((ok) => relais.stdout.on('data', (d) => String(d).includes('prêt') && ok()));
+await new Promise((ok) => relais.stdout.on('data', (d) => String(d).includes('ready') && ok()));
 const statique = spawn('python3', ['-m', 'http.server', '12099', '--bind', '127.0.0.1', '-d', path.join(PROJET, 'cogs/client_content/talkback-receiver')], { stdio: 'ignore' });
+// « écran existant » : un contenu custom quelconque qui ajoute seulement talkback.js
+const existant = path.join(tmp, 'ecran-existant');
+fs.cpSync(path.join(ICI, 'ecran-existant'), existant, { recursive: true });
+for (const f of ['cogs-client.js', 'talkback.js']) fs.copyFileSync(path.join(PROJET, 'cogs/client_content/talkback-receiver', f), path.join(existant, f));
+const statique2 = spawn('python3', ['-m', 'http.server', '12097', '--bind', '127.0.0.1', '-d', existant], { stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 800));
 
 const resultats = [];
@@ -59,15 +64,15 @@ try {
   const lectures = [];
   recep.on('response', (r) => r.url().includes('/enregistrements/') && lectures.push(r.status()));
   // le vrai Media Master donne un local_id ; ici on teste le repli du nom
-  await recep.goto('http://127.0.0.1:12099/index.html?name=Salle%20Labo');
-  await recep.waitForFunction(() => document.getElementById('texte').textContent.includes('Talkback prêt'), null, { timeout: 15000 });
-  ok(true, `Écran salle : « ${await recep.textContent('#texte')} » (chargé depuis une autre origine, comme dans COGS)`);
-  const etatAudio = await recep.evaluate(() => document.getElementById('pastille').className);
+  await recep.goto('http://127.0.0.1:12099/index.html?name=Salle%20Labo&lang=fr');
+  await recep.waitForFunction(() => document.getElementById('text').textContent.includes('Talkback prêt'), null, { timeout: 15000 });
+  ok(true, `Écran salle : « ${await recep.textContent('#text')} » (chargé depuis une autre origine, comme dans COGS)`);
+  const etatAudio = await recep.evaluate(() => document.getElementById('dot').className);
   ok(etatAudio.includes('ok'), 'Écran salle : son actif sans clic (comme sur un Media Master)');
 
   // second récepteur : page de test du relais
   const recep2 = await ctxR.newPage();
-  await recep2.goto('http://localhost:12180/recepteur/?nom=Salle%20Coffre');
+  await recep2.goto('http://localhost:12180/recepteur/?nom=Salle%20Coffre&lang=fr');
   await recep2.waitForFunction(() => document.getElementById('t-relais').textContent.includes('connecté'));
 
   // ----- régie -----
@@ -83,7 +88,7 @@ try {
       return envoyer.call(this, d);
     };
   });
-  await regie.goto('http://localhost:12180/regie/');
+  await regie.goto('http://localhost:12180/regie/?lang=fr');
   await regie.waitForTimeout(800);
   if (await regie.$eval('#autoriser', (b) => !b.disabled)) await regie.click('#autoriser');
   else ok(true, 'Micro déjà autorisé : ouvert automatiquement au chargement');
@@ -103,7 +108,7 @@ try {
   const box = await bouton.boundingBox();
   await regie.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await regie.mouse.down();
-  await recep.waitForFunction(() => document.getElementById('texte').textContent.includes('voix en cours'), null, { timeout: 3000 });
+  await recep.waitForFunction(() => document.getElementById('text').textContent.includes('voix en cours'), null, { timeout: 3000 });
   ok(true, 'Écran salle passe en « voix en cours » pendant l’appui');
   await regie.waitForTimeout(1500);
   const enParole = await regie.$eval('.cible[data-cle="r:Salle Labo"]', (b) => b.classList.contains('parle'));
@@ -138,7 +143,7 @@ try {
   await regie.waitForTimeout(1000);
   const avantLecture = lectures.length;
   await regie.mouse.up();
-  await recep.waitForFunction(() => document.getElementById('texte').textContent.includes('voix en cours'), null, { timeout: 5000 });
+  await recep.waitForFunction(() => document.getElementById('text').textContent.includes('voix en cours'), null, { timeout: 5000 });
   await recep2.waitForFunction(() => document.getElementById('t-son').textContent.includes('message'), null, { timeout: 5000 });
   ok(lectures.slice(avantLecture).includes(200), 'Message enregistré : l’écran COGS télécharge le WAV depuis le relais (CORS ok)');
   ok(true, 'Message enregistré : les 2 salles du groupe le jouent');
@@ -151,13 +156,30 @@ try {
   await regie.screenshot({ path: path.join(ENVOI, 'regie-apres-messages.png'), fullPage: true });
   await recep2.screenshot({ path: path.join(ENVOI, 'recepteur-test.png') });
 
-  // ----- anglais : ordi réglé en anglais -----
-  const ctxEn = await navigateur.newContext({ locale: 'en-US', viewport: { width: 1100, height: 900 } });
+  // ----- kit talkback.js dans un écran custom existant (manifeste sans rien de Talkback) -----
+  const ecran = await ctxR.newPage();
+  ecran.on('pageerror', (e) => erreursR.push(e.message));
+  await ecran.goto('http://127.0.0.1:12097/index.html?name=Existing%20Screen');
+  await regie.waitForSelector('.cible[data-cle="r:Existing Screen"]', { timeout: 15000 });
+  ok(true, 'Écran existant + talkback.js : la régie le voit (« Existing Screen »)');
+  await regie.click('input[value=direct] + span');
+  const be = await (await regie.$('.cible[data-cle="r:Existing Screen"]')).boundingBox();
+  await regie.mouse.move(be.x + be.width / 2, be.y + be.height / 2);
+  await regie.mouse.down();
+  await ecran.waitForFunction(() => window.talkback.state && window.talkback.state.playing === 'live', null, { timeout: 3000 });
+  await regie.waitForTimeout(800);
+  const srcExistant = await ecran.evaluate(() => window.talkback.engine.sources.size);
+  await regie.mouse.up();
+  ok(srcExistant > 0, `Écran existant : joue la voix en direct (${srcExistant} morceaux programmés), son contenu reste affiché`);
+  ok((await ecran.textContent('h1')) === 'My existing escape room screen', 'Écran existant : sa page n’est pas modifiée');
+
+  // ----- anglais par défaut, même sur un ordi réglé en français -----
+  const ctxEn = await navigateur.newContext({ locale: 'fr-FR', viewport: { width: 1100, height: 900 } });
   const recepEn = await ctxEn.newPage();
   recepEn.on('pageerror', (e) => erreursR.push(e.message));
   await recepEn.goto('http://127.0.0.1:12099/index.html?name=Room%20EN');
-  await recepEn.waitForFunction(() => document.getElementById('texte').textContent.includes('Talkback ready'), null, { timeout: 15000 });
-  ok(true, `Écran salle en anglais : « ${await recepEn.textContent('#texte')} »`);
+  await recepEn.waitForFunction(() => document.getElementById('text').textContent.includes('Talkback ready'), null, { timeout: 15000 });
+  ok(true, `Écran salle en anglais : « ${await recepEn.textContent('#text')} »`);
   const regieEn = await ctxEn.newPage();
   regieEn.on('pageerror', (e) => erreursG.push(e.message));
   await regieEn.goto('http://localhost:12180/regie/');
@@ -187,5 +209,6 @@ try {
   await navigateur.close();
   relais.kill();
   statique.kill();
+  statique2.kill();
 }
 process.exit(resultats.some((r) => r.startsWith('ÉCHEC')) ? 1 : 0);

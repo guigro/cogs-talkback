@@ -13,6 +13,8 @@ import { nettoyer } from './nettoyage.js';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+const ROLES = { regie: 'Control room', recepteur: 'Receiver' };
+
 function chargerConfig() {
   const defauts = JSON.parse(fs.readFileSync(path.join(RACINE, 'config.example.json'), 'utf8'));
   defauts.groupes = {};
@@ -219,7 +221,7 @@ wss.on('connection', (ws, req) => {
         ws.infos.role = msg.role === 'recepteur' ? 'recepteur' : 'regie';
         ws.infos.nom = String(msg.nom || `Récepteur ${ws.infos.id}`).slice(0, 60);
         ws.infos.sonActif = msg.sonActif ?? null;
-        console.log(`[${new Date().toLocaleTimeString()}] ${ws.infos.role} connecté : ${ws.infos.nom} (${ws.infos.adresse})`);
+        console.log(`[${new Date().toLocaleTimeString()}] ${ROLES[ws.infos.role] || ws.infos.role} connected: ${ws.infos.nom} (${ws.infos.adresse})`);
         diffuserEtat();
         break;
       }
@@ -267,7 +269,7 @@ wss.on('connection', (ws, req) => {
     for (const r of regies()) {
       if (r.parole) r.parole.destinataires = r.parole.destinataires.filter((d) => d !== ws);
     }
-    if (ws.infos.role) console.log(`[${new Date().toLocaleTimeString()}] ${ws.infos.role} parti : ${ws.infos.nom}`);
+    if (ws.infos.role) console.log(`[${new Date().toLocaleTimeString()}] ${ROLES[ws.infos.role] || ws.infos.role} left: ${ws.infos.nom}`);
     diffuserEtat();
   });
 });
@@ -289,7 +291,7 @@ function nettoyage() {
   try {
     const n = nettoyer(config.dossierEnregistrements, config.garderMinutes, config.maxFichiers);
     if (n) {
-      console.log(`Nettoyage : ${n} enregistrement(s) supprimé(s)`);
+      console.log(`Cleanup: ${n} recording(s) deleted`);
       diffuserEtat();
     }
   } catch (e) {
@@ -305,10 +307,10 @@ serveur.listen(config.port, () => {
     .flat()
     .filter((i) => i && i.family === 'IPv4' && !i.internal)
     .map((i) => i.address);
-  console.log(`Relais Talkback prêt sur le port ${config.port}`);
-  console.log(`  Régie (sur cet ordi)      : http://localhost:${config.port}/regie/`);
-  for (const ip of ips) console.log(`  Récepteur de test (réseau): http://${ip}:${config.port}/recepteur/?nom=Test`);
-  console.log(`  Enregistrements : ${config.dossierEnregistrements} (gardés ${config.garderMinutes} min, ${config.maxFichiers} max)`);
+  console.log(`Talkback relay ready on port ${config.port}`);
+  console.log(`  Control room (this computer): http://localhost:${config.port}/regie/`);
+  for (const ip of ips) console.log(`  Test receiver (network)     : http://${ip}:${config.port}/recepteur/?nom=Test`);
+  console.log(`  Recordings: ${config.dossierEnregistrements} (kept ${config.garderMinutes} min, ${config.maxFichiers} max)`);
 });
 
 for (const sig of ['SIGINT', 'SIGTERM']) {

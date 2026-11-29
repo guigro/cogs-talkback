@@ -23,7 +23,7 @@ const relais = spawn(process.execPath, [path.join(PROJET, 'relay/server.js')], {
   env: { ...process.env, PORT: '12180', TALKBACK_ENREGISTREMENTS: path.join(tmp, 'enr') },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
-await new Promise((r) => relais.stdout.on('data', (d) => String(d).includes('prêt') && r()));
+await new Promise((r) => relais.stdout.on('data', (d) => String(d).includes('ready') && r()));
 
 const navigateur = await chromium.launch({
   channel: 'chrome',
@@ -51,8 +51,8 @@ try {
   });
   await recep.goto(`http://localhost:12095/simulator/${encodeURIComponent(NOM)}`);
   ok(recep.url().includes('/client-content/talkback-receiver/'), `COGS sert l'écran du Media Master « ${NOM} » (${new URL(recep.url()).pathname})`);
-  await recep.waitForFunction(() => document.getElementById('texte')?.textContent.includes('Talkback prêt'), null, { timeout: 15000 });
-  ok(true, `Écran : « ${await recep.textContent('#texte')} »`);
+  await recep.waitForFunction(() => document.getElementById('text')?.textContent.includes('Talkback ready'), null, { timeout: 15000 });
+  ok(true, `Écran : « ${await recep.textContent('#text')} »`);
   await recep.waitForTimeout(1000);
   ok(cogsWs.ouvert && !cogsWs.ferme, `Écran connecté à COGS (${cogsWs.url && new URL(cogsWs.url).pathname})`);
   ok(!!cogsWs.config, `COGS a envoyé les réglages de l'écran : ${JSON.stringify(cogsWs.config)}`);
@@ -66,7 +66,7 @@ try {
   await regie.goto('http://localhost:12180/regie/');
   await regie.waitForTimeout(800);
   if (await regie.$eval('#autoriser', (b) => !b.disabled)) await regie.click('#autoriser');
-  await regie.waitForFunction(() => document.getElementById('autoriser').textContent === 'Micro actif', null, { timeout: 10000 });
+  await regie.waitForFunction(() => document.getElementById('autoriser').textContent === 'Microphone on', null, { timeout: 10000 });
   const cle = `r:${NOM}`;
   await regie.waitForSelector(`.cible[data-cle="${cle}"]`, { timeout: 5000 });
   ok(true, `La régie voit « ${NOM} » dans ses boutons`);
@@ -76,7 +76,7 @@ try {
   const b = await (await regie.$(`.cible[data-cle="${cle}"]`)).boundingBox();
   await regie.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await regie.mouse.down();
-  await recep.waitForFunction(() => document.getElementById('texte').textContent.includes('voix en cours'), null, { timeout: 3000 });
+  await recep.waitForFunction(() => document.getElementById('text').textContent.includes('voice playing'), null, { timeout: 3000 });
   await regie.waitForTimeout(1200);
   const sources = await recep.evaluate(() => window.__talkback.recepteur.sources.size);
   await regie.mouse.up();
@@ -94,7 +94,7 @@ try {
   const lectures = [];
   recep.on('response', (r) => r.url().includes('/enregistrements/') && lectures.push(r.status()));
   await regie.mouse.up();
-  await recep.waitForFunction(() => document.getElementById('texte').textContent.includes('voix en cours'), null, { timeout: 5000 });
+  await recep.waitForFunction(() => document.getElementById('text').textContent.includes('voice playing'), null, { timeout: 5000 });
   ok(lectures.includes(200), 'Message enregistré : téléchargé depuis le relais et joué par l’écran servi par COGS');
   await recep.screenshot({ path: path.join(ENVOI, 'ecran-media-master-dans-cogs.png') });
   ok(!erreurs.length, `Aucune erreur JavaScript (${erreurs.join(' / ') || 'rien'})`);

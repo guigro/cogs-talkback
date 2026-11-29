@@ -1,146 +1,62 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Talkback récepteur</title>
+    <title>Talkback receiver</title>
     <style>
       html, body { margin: 0; height: 100%; background: #000; color: #9aa0a6; cursor: none; overflow: hidden; }
-      #etat { position: fixed; left: 16px; bottom: 12px; font: 14px/1.4 system-ui, sans-serif; }
-      #etat[hidden] { display: none; }
-      .p { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: #5f6368; vertical-align: middle; }
-      .ok { background: #34a853; } .ko { background: #ea4335; } .parle { background: #fbbc04; }
+      #status { position: fixed; left: 16px; bottom: 12px; font: 14px/1.4 system-ui, sans-serif; }
+      #status[hidden] { display: none; }
+      .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: #5f6368; vertical-align: middle; }
+      .ok { background: #34a853; } .ko { background: #ea4335; } .playing { background: #fbbc04; }
     </style>
   </head>
   <body>
-    <div id="etat"><span class="p" id="pastille"></span><span id="texte">Démarrage</span></div>
+    <div id="status"><span class="dot" id="dot"></span><span id="text">Starting</span></div>
+
+    <!-- 1. The COGS SDK, 2. the Talkback kit. These two lines are all an existing screen needs. -->
     <script src="./cogs-client.js"></script>
+    <script src="./talkback.js"></script>
+
     <script>
-      (function () {
+      (async function () {
         'use strict';
-        const { CogsConnection } = COGS;
         const $ = (id) => document.getElementById(id);
-        let recepteur = null;
-        let manifest = null;
-        let cogs = null;
-        let dernierEtat = {};
-        let derniereConfig = {};
-        let demarrageEnCours = false;
 
-        // Langue de la ligne d'état : ?lang=fr|en, sinon la langue de l'appareil.
-        const TEXTES = {
-          fr: { demarrage: 'Démarrage', injoignable: 'Talkback : relais injoignable', bloque: 'Talkback : son bloqué', voix: 'Talkback : voix en cours', pret: 'Talkback prêt ({nom})', manifeste: 'Talkback : manifeste illisible' },
-          en: { demarrage: 'Starting', injoignable: 'Talkback: relay unreachable', bloque: 'Talkback: sound blocked', voix: 'Talkback: voice playing', pret: 'Talkback ready ({nom})', manifeste: 'Talkback: unreadable manifest' },
+        // Status line: English, or French with ?lang=fr.
+        const TEXTS = {
+          en: { unreachable: 'Talkback: relay unreachable', blocked: 'Talkback: sound blocked', playing: 'Talkback: voice playing', ready: 'Talkback ready ({name})', manifest: 'Talkback: unreadable manifest' },
+          fr: { unreachable: 'Talkback : relais injoignable', blocked: 'Talkback : son bloqué', playing: 'Talkback : voix en cours', ready: 'Talkback prêt ({name})', manifest: 'Talkback : manifeste illisible' },
         };
-        const langueDemandee = new URLSearchParams(location.search).get('lang');
-        const langue = TEXTES[langueDemandee] ? langueDemandee : (navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'en';
-        const t = (cle, nom) => TEXTES[langue][cle].replace('{nom}', nom || '');
-        document.documentElement.lang = langue;
-        $('texte').textContent = t('demarrage');
+        const lang = TEXTS[new URLSearchParams(location.search).get('lang')] ? new URLSearchParams(location.search).get('lang') : 'en';
+        const t = (key, name) => TEXTS[lang][key].replace('{name}', name || '');
+        document.documentElement.lang = lang;
 
-        function afficher(e) {
-          dernierEtat = e;
-          $('pastille').className = 'p ' + (e.enCours ? 'parle' : e.relais === 'ok' && e.sonActif ? 'ok' : 'ko');
-          $('texte').textContent =
-            e.relais !== 'ok' ? t('injoignable')
-            : !e.sonActif ? t('bloque')
-            : e.enCours ? t('voix')
-            : t('pret', recepteur.nom);
-          if (cogs && cogs.isConnected) {
-            cogs.setState({ 'Relay connected': e.relais === 'ok', 'Voice playing': !!e.enCours });
-          }
+        let manifest;
+        try {
+          manifest = await (await fetch('./cogs-plugin-manifest.json')).json();
+        } catch (e) {
+          $('text').textContent = t('manifest');
+          return;
         }
+        const cogs = new COGS.CogsConnection(manifest);
 
-        function chargerScript(url) {
-          return new Promise((ok, ko) => {
-            const s = document.createElement('script');
-            s.src = url;
-            s.onload = ok;
-            s.onerror = () => { s.remove(); ko(new Error('script ' + url)); };
-            document.head.append(s);
-          });
-        }
+        const talkback = TalkbackReceiver.attach(cogs, {
+          onState(s) {
+            $('dot').className = 'dot ' + (s.playing ? 'playing' : s.relay === 'connected' && s.soundEnabled ? 'ok' : 'ko');
+            $('text').textContent =
+              s.relay !== 'connected' ? t('unreachable') + (s.relay === 'lost' ? ' (' + s.relayUrl + ')' : '')
+              : !s.soundEnabled ? t('blocked')
+              : s.playing ? t('playing')
+              : t('ready', s.name);
+          },
+        });
 
-        // Le cœur audio est servi par le relais : une mise à jour du relais met à jour tous les écrans.
-        async function demarrer(config) {
-          derniereConfig = config;
-          if (demarrageEnCours) return; // un démarrage est déjà en route, il lira derniereConfig
-          const hote = (config['Relay address'] || '').trim() || location.hostname || 'localhost';
-          const port = config['Relay port'] || 12180;
-          const relais = 'http://' + hote + ':' + port;
-          const nom = (config['Talkback name'] || '').trim() || new URLSearchParams(location.search).get('name') || 'Media Master ' + (new URLSearchParams(location.search).get('local_id') || hote);
-          if (recepteur) {
-            if (recepteur.relais === relais) {
-              recepteur.changerNom(nom);
-              return;
-            }
-            location.reload(); // relais changé : on repart proprement
-            return;
-          }
-          demarrageEnCours = true;
-          while (!window.TalkbackRecepteur) {
-            try {
-              await chargerScript(relais + '/commun/recepteur-audio.js?t=' + Date.now());
-            } catch (e) {
-              afficher({ relais: 'perdu', sonActif: false });
-              $('texte').textContent = t('injoignable') + ' (' + relais + ')';
-              await new Promise((r) => setTimeout(r, 5000));
-            }
-          }
-          let enCoursAvant = null;
-          const c = derniereConfig;
-          recepteur = new TalkbackRecepteur({
-            relais,
-            nom: (c['Talkback name'] || '').trim() || nom,
-            surEtat(e) {
-              if (e.enCours && !enCoursAvant && cogs && cogs.isConnected) cogs.sendEvent('Voice received');
-              enCoursAvant = e.enCours;
-              afficher(e);
-            },
-          });
-          appliquerReglages(c);
-          recepteur.demarrer();
-          demarrageEnCours = false;
-        }
+        const showStatus = () => ($('status').hidden = cogs.config['Show status'] === false);
+        cogs.addEventListener('config', showStatus);
 
-        function appliquerReglages(config) {
-          $('etat').hidden = config['Show status'] === false;
-          if (!recepteur) return;
-          recepteur.changerVolume((config['Volume'] ?? 100) / 100);
-          appliquerSortie();
-        }
-
-        function appliquerSortie() {
-          if (!recepteur || !cogs) return;
-          const label = cogs.mediaConfig && cogs.mediaConfig.audioOutput;
-          const sinkId = cogs.getAudioSinkId(label);
-          if (sinkId !== undefined) recepteur.changerSortie(sinkId);
-        }
-
-        async function init() {
-          try {
-            manifest = await (await fetch('./cogs-plugin-manifest.json')).json();
-          } catch (e) {
-            $('texte').textContent = t('manifeste');
-            return;
-          }
-          cogs = new CogsConnection(manifest);
-          window.__talkback = { get cogs() { return cogs; }, get recepteur() { return recepteur; } }; // diagnostic et tests
-          cogs.addEventListener('config', ({ config }) => {
-            appliquerReglages(config);
-            demarrer(config);
-          });
-          cogs.addEventListener('mediaConfig', appliquerSortie);
-          cogs.addEventListener('open', () => afficher(dernierEtat));
-          cogs.addEventListener('event', ({ name }) => {
-            if (name === 'Cut voice' && recepteur) recepteur._toutArreter();
-          });
-          // Hors de COGS (ouverture directe pour essai), on démarre avec les réglages par défaut.
-          setTimeout(() => {
-            if (!recepteur && !cogs.isConnected) demarrer({});
-          }, 4000);
-        }
-        init();
+        window.__talkback = { get cogs() { return cogs; }, get recepteur() { return talkback.engine; }, talkback }; // diagnostics and tests
       })();
     </script>
   </body>

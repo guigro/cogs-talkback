@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Existing screen</title></head>
+  <body style="background:#123;color:#fff">
+    <h1>My existing escape room screen</h1>
+    <script src="./cogs-client.js"></script>
+    <script src="./talkback.js"></script>
+    <script>
+      (async () => {
+        const manifest = await (await fetch('./cogs-plugin-manifest.json')).json();
+        const cogs = new COGS.CogsConnection(manifest);
+        // The only Talkback line:
+        window.talkback = TalkbackReceiver.attach(cogs);
+      })();
+    </script>
+  </body>
+</html>

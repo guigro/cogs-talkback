@@ -31,17 +31,18 @@
   };
 
   // ---------- langue ----------
+  // Anglais par défaut. Français : bouton FR (choix gardé) ou ?lang=fr dans l'adresse.
   const TEXTES = window.TalkbackTextes;
   function langueInitiale() {
     const demandee = new URLSearchParams(location.search).get('lang');
     if (TEXTES[demandee]) return demandee;
     const memo = lireLocal('talkback-langue');
     if (TEXTES[memo]) return memo;
-    return (navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'en';
+    return 'en';
   }
   let langue = langueInitiale();
   function t(cle, valeurs = {}) {
-    const modele = TEXTES[langue][cle] ?? TEXTES.fr[cle] ?? cle;
+    const modele = TEXTES[langue][cle] ?? TEXTES.en[cle] ?? cle;
     return modele.replace(/\{(\w+)\}/g, (_, k) => (valeurs[k] ?? ''));
   }
   function appliquerLangue() {

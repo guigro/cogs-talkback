@@ -1,125 +1,215 @@
 # COGS Talkback
 
-[English version](README.en.md)
+Talk from the COGS computer's microphone to one or more Media Masters:
+- **live** (walkie-talkie: the room hears you while you speak),
+- **recorded message** (the room hears the message when you release the button).
 
-Parler depuis le micro de l'ordi COGS vers un ou plusieurs Media Masters :
-- **en direct** (talkie-walkie : la salle entend pendant qu'on parle),
-- **en message enregistré** (la salle entend le message quand on relâche le bouton).
+Works with the free version of COGS. Beta.
 
-Étape 1 (kit de test), 28/11/2026.
-
-## Comment ça marche
+## How it works
 
 ```
-Micro de l'ordi COGS
-  └─> Page régie (navigateur, http://localhost:12180/regie/)
-        └─> Relais (petit programme Node sur l'ordi COGS, port 12180)
-              └─> Écran custom « Talkback receiver » sur chaque Media Master
-                    └─> Haut-parleurs de la salle (sortie audio réglée dans COGS)
+COGS computer microphone
+  └─> Control room page (browser, http://localhost:12180/regie/)
+        └─> Relay (small Node program on the COGS computer, port 12180)
+              └─> Talkback receiver on each Media Master (custom content)
+                    └─> Room speakers (audio output set in COGS)
 ```
 
-Pourquoi un relais : le SDK COGS ne permet pas à un plugin de lister les Media Masters, d'écrire des
-fichiers, ni de faire passer un flux audio. Le relais fait tout ça. L'écran custom du Media Master le
-trouve tout seul (même machine que COGS, port 12180).
+Why a relay: the COGS SDK does not let a plugin list Media Masters, write files, or stream audio.
+The relay does all of that. Media Masters find it on their own (same machine as COGS, port 12180).
 
-- Son : PCM 16 bits mono 24 kHz, morceaux de 40 ms (environ 48 ko/s par salle, rien pour un réseau local).
-- Retard attendu : environ 0,15 à 0,3 s (40 ms de morceau, 80 ms de marge anti-saccades, plus le réseau et la carte son).
-- Les 160 ms avant l'appui sont envoyées aussi : la première syllabe n'est pas coupée.
-- Chaque prise de parole (direct ou enregistrée) est gardée en WAV dans `enregistrements/`, réécoutable et renvoyable depuis la régie.
-- Nettoyage automatique chaque minute : fichiers de plus de `garderMinutes`, et au-delà de `maxFichiers`.
+- Audio: 16-bit PCM, mono, 24 kHz, 40 ms chunks (about 48 kB/s per room, nothing for a local network).
+- Expected delay: about 0.15 to 0.3 s (40 ms chunk, 80 ms anti-stutter margin, plus network and sound card).
+- The 160 ms before the press are sent too, so the first syllable is not cut.
+- Every talk (live or recorded) is kept as a WAV in `enregistrements/`, and can be replayed or sent again from the control room.
+- Automatic cleanup every minute: files older than `garderMinutes`, and beyond `maxFichiers`.
 
-## Langue
+## 1. Install the relay on the COGS computer
 
-La régie et les écrans des salles suivent la langue de l'ordi (français ou anglais).
-Les boutons FR / EN en haut à droite de la régie changent la langue, et le choix est gardé.
-On peut aussi la forcer dans l'adresse : `http://localhost:12180/regie/?lang=en`.
+1. Install Node.js 20 or newer (https://nodejs.org).
+2. Download this project ([zip](https://github.com/guigro/cogs-talkback/archive/refs/heads/main.zip)) and unzip it on the COGS computer.
+3. (Optional) Copy `config.example.json` to `config.json` and edit it: port, how long recordings are kept, groups.
+   Names in groups are the Talkback names of the screens.
+   ```json
+   { "port": 12180, "garderMinutes": 60, "maxFichiers": 200,
+     "groupes": { "Whole floor": ["Lab Room", "Vault Room"] } }
+   ```
+4. Start the relay: double-click `start-mac.command` (Mac) or `start-windows.bat` (Windows), or run `npm install && npm start`.
+   - Mac: if macOS blocks the file, right-click it, then Open.
+   - Allow incoming connections for Node when asked, otherwise Media Masters cannot reach the relay.
+5. Open **http://localhost:12180/regie/** on the COGS computer and click "Allow microphone".
+   Use `localhost`: with an IP address, the browser refuses the microphone.
 
-## Installation sur l'ordi COGS
+**Chrome on Mac refuses the microphone, even though it shows up in the list?** macOS gives microphone
+access per browser. Open System Settings, Privacy & Security, Microphone, turn on Google Chrome, then
+quit Chrome completely (Cmd+Q) and open it again. Firefox works as well.
 
-1. Installer Node.js 20 ou plus récent (https://nodejs.org).
-2. Copier ce dossier sur l'ordi COGS.
-3. (Facultatif) Copier `config.example.json` en `config.json` et l'adapter : port, durée de conservation, groupes.
-   Les noms dans les groupes sont les « Talkback name » des écrans.
-4. Lancer le relais : double-clic sur `demarrer.command` (Mac) ou `demarrer.bat` (Windows), ou `npm install && npm start`.
-5. Sur Mac, accepter la question « autoriser les connexions entrantes » pour Node (sinon les Media Masters ne joignent pas le relais).
-6. Ouvrir **http://localhost:12180/regie/** dans Chrome sur l'ordi COGS, cliquer « Autoriser le micro ».
-   Utiliser `localhost` : avec une adresse IP, le navigateur refuse le micro.
+## 2. Make your Media Masters receive the voice
 
-**Chrome sur Mac refuse le micro alors qu'il apparaît dans la liste ?** macOS donne l'accès au micro
-navigateur par navigateur. Ouvrir Réglages Système, Confidentialité et sécurité, Microphone, activer
-Google Chrome, puis quitter Chrome complètement (Cmd+Q) et le relancer. Firefox marche aussi.
+Two options. Either way, the voice plays on the audio output chosen for the Media Master in COGS.
 
-## Installation dans COGS (chaque Media Master concerné)
+### Option A: a dedicated screen (quickest)
 
-1. Copier `cogs/client_content/talkback-receiver/` dans le dossier `client_content/` du projet COGS.
-2. Dans COGS, sur le Media Master : choisir le contenu custom « Talkback receiver ».
-3. Réglages du contenu custom :
-   - **Talkback name** : le nom affiché dans la régie (ex. « Salle Labo »). À remplir, sinon un nom automatique est utilisé.
-   - **Relay port** : 12180 par défaut.
-   - **Relay address** : vide = l'ordi COGS (cas normal). À remplir seulement si le relais tourne ailleurs.
-   - **Volume** et **Show status** (petite ligne d'état en bas à gauche, à couper en jeu).
-4. Le son sort sur la sortie audio choisie pour ce Media Master dans COGS.
+For a Media Master that does not already show a custom content.
 
-Dans COGS, l'écran expose aussi :
-- les états `Relay connected` (relais connecté) et `Voice playing` (voix en cours), utilisables dans les comportements, par exemple pour baisser la musique pendant que la régie parle,
-- l'événement `Voice received` (envoyé au début de chaque prise de parole),
-- l'événement `Cut voice` (pour couper depuis COGS).
+1. Copy the folder `cogs/client_content/talkback-receiver/` into the `client_content/` folder of your COGS project.
+2. In COGS, on the Media Master: choose the custom content "Talkback receiver".
+3. Settings:
+   - **Talkback name**: the name shown in the control room (e.g. "Lab Room"). If empty, an automatic name is used.
+   - **Relay port**: 12180 by default.
+   - **Relay address**: empty = the COGS computer (normal case). Fill it only if the relay runs elsewhere.
+   - **Volume** (0 to 100) and **Show status** (small status line bottom left, turn it off during games).
 
-Limite de l'étape 1 : un Media Master qui affiche ce contenu custom ne joue plus les images et vidéos COGS
-classiques. L'intégration dans un écran custom existant (qui garde ses vidéos et images) est prévue à l'étape 2.
+The screen is black. It does not play regular COGS images and videos: for that, use option B.
 
-## Essai avec COGS sans vrai Media Master (simulateur)
+### Option B: add Talkback to your existing custom content
 
-Le projet `talkback-test/` contient un Media Master « Salle Test » (non appairé) avec l'écran Talkback.
-COGS ouvert sur ce projet, ouvrir dans Chrome : `http://localhost:12095/simulator/Salle%20Test`.
-Chrome se comporte alors exactement comme le Media Master « Salle Test ».
+Your custom content keeps doing everything it does today (videos, images, sounds, puzzles).
+Talkback only adds a hidden audio player that plays the voice on top.
 
-Pour ajouter l'écran à un autre projet (COGS fermé) :
-`python3 outils/ajouter-media-master.py <projet.cogs> "<Nom du Media Master>"`
-(sauvegarde datée dans `backups/claude/` à côté du projet).
+**Step 1: copy one file.** Copy `cogs/client_content/talkback-receiver/talkback.js` into your custom
+content folder (next to its `index.html`). If your content does not already include the COGS SDK as a
+script file, copy `cogs-client.js` too.
 
-**Piège de la version gratuite de COGS** : seuls les premiers appareils de la liste du projet ont le droit
-de se connecter. Un Media Master placé après (par exemple après Digital Master, DC Master, RFID Master)
-est refusé, et `~/Library/Logs/COGS/cogs.log` affiche « serial doesn't match an enabled assigned client ».
-Le script place donc le Media Master en tête de liste.
+**Step 2: load it**, after the COGS SDK, in your `index.html`:
 
-## Essai sans COGS
+```html
+<script src="cogs-client.js"></script>  <!-- skip if you already load the COGS SDK -->
+<script src="talkback.js"></script>
+```
 
-Avec le relais lancé, ouvrir sur n'importe quel appareil du réseau (téléphone, autre ordi) :
-`http://<ip de l'ordi COGS>:12180/recepteur/?nom=Test`
-Le relais affiche les bonnes adresses au démarrage. Il apparaît dans la régie comme un Media Master.
+**Step 3: one line** after you create your COGS connection:
 
-## Utilisation de la régie
+```js
+const cogs = new COGS.CogsConnection(manifest); // your existing code
+TalkbackReceiver.attach(cogs);                   // add this
+```
 
-- Choisir le micro dans la liste (Mac, Windows, Linux : ce sont les micros que voit le navigateur).
-- Mode **Direct** ou **Message enregistré**.
-- Rester appuyé sur un bouton « Parler à » : Tous, un groupe, ou un Media Master.
-  Option « un clic pour parler, un clic pour arrêter » pour les longues annonces.
-- Barre espace : parle à la dernière cible utilisée.
-- « Derniers messages » : réécouter, et renvoyer un message à une autre cible.
-- Durée maximale d'une prise : 120 s.
+If your content is built with npm (`import { CogsConnection } from '@clockworkdog/cogs-client'`, React,
+Vite...), keep the `<script src="talkback.js">` tag in your `index.html` (or put the file in `public/`),
+and call `window.TalkbackReceiver.attach(cogs)` once your connection exists.
+
+That's it: the Media Master now shows up in the control room. Without a Talkback name (step 4), it uses
+the Media Master name when COGS provides it, otherwise `Media Master <id>`.
+
+**Step 4 (recommended): add the Talkback settings to your manifest.** Everything is optional: the kit
+uses whatever it finds in your `cogs-plugin-manifest.json`. Merge these entries into your existing
+`config`, `state` and `events`:
+
+```json
+{
+  "config": [
+    { "name": "Talkback name", "value": { "type": "string", "default": "" } },
+    { "name": "Relay port", "value": { "type": "number", "integer": true, "min": 1, "max": 65535, "default": 12180 } },
+    { "name": "Relay address", "value": { "type": "string", "default": "" } },
+    { "name": "Volume", "value": { "type": "number", "min": 0, "max": 100, "default": 100 } }
+  ],
+  "state": [
+    { "name": "Relay connected", "value": { "type": "boolean", "default": false }, "writableFromClient": true },
+    { "name": "Voice playing", "value": { "type": "boolean", "default": false }, "writableFromClient": true }
+  ],
+  "events": {
+    "fromCogs": [{ "name": "Cut voice" }],
+    "toCogs": [{ "name": "Voice received" }]
+  }
+}
+```
+
+| Entry | What it does |
+|---|---|
+| `Talkback name` | Name of this screen in the control room and in groups. Recommended. |
+| `Relay port`, `Relay address` | Only if the relay is not on the COGS computer or not on port 12180. |
+| `Volume` | Voice volume, 0 to 100. If your manifest already has a setting called `Volume` for something else, it would apply to the voice too: leave this one out and pass `{ volume }` in the options instead (see below). |
+| `Relay connected` (state) | True while the screen is connected to the relay. |
+| `Voice playing` (state) | True while the control room talks to this room. Use it in a COGS behaviour, for example to lower the music. |
+| `Voice received` (event) | Sent to COGS at the start of each talk. |
+| `Cut voice` (event) | Send it from COGS to stop the voice in this room. |
+
+After editing the manifest, reload the project in COGS so it sees the new settings.
+
+**Options**, all optional, each one overrides the matching setting:
+
+```js
+const talkback = TalkbackReceiver.attach(cogs, {
+  name: 'Lab Room',          // name in the control room
+  relayAddress: '',          // default: the COGS computer
+  relayPort: 12180,
+  volume: 0.8,               // 0 to 1
+  onState(s) {
+    // s.relay: 'connecting' | 'connected' | 'lost'
+    // s.soundEnabled: false if the browser blocks sound (needs one click outside a Media Master)
+    // s.playing: null | 'live' | 'message'
+    // s.name, s.relayUrl
+  },
+});
+
+talkback.stop();          // stop the voice now
+talkback.setVolume(0.5);  // 0 to 1
+talkback.setName('Vault Room');
+talkback.state;           // last state, same shape as onState
+```
+
+**Requirements and pitfalls**
+- The Media Master must reach the COGS computer on port 12180 (firewall of the COGS computer).
+- If your page sets a Content-Security-Policy, allow `http://<COGS computer>:12180` in `script-src` and `connect-src`.
+- The audio engine is downloaded from the relay. If the relay is not running yet, the kit retries every
+  5 seconds, and your content runs normally meanwhile.
+- On a real Media Master, sound starts without a click. In a normal browser (for testing), click once in the page.
+
+## 3. Talk
+
+Open **http://localhost:12180/regie/** on the COGS computer.
+
+- Choose the microphone in the list (Mac, Windows, Linux: these are the microphones the browser sees).
+- **Live** or **Recorded message** mode.
+- Hold a "Talk to" button: Everyone, a group, or one Media Master.
+  Option "click to talk, click again to stop" for long announcements.
+- Space bar: talks to the last target used.
+- "Recent messages": listen again, and send a message again to another target.
+- Maximum length of one talk: 120 s.
+- The control room is in English. A French version is available with the FR button at the top right (remembered), or `?lang=fr` in the address.
+
+## Try it without a real Media Master
+
+**With COGS (simulator).** The `talkback-test/` project contains a Media Master "Salle Test" (not paired)
+with the Talkback screen. With COGS open on this project, open in Chrome:
+`http://localhost:12095/simulator/Salle%20Test`. Chrome then behaves exactly like that Media Master.
+
+To add the screen to another project (COGS closed):
+`python3 outils/ajouter-media-master.py <project.cogs> "<Media Master name>"`
+(a dated backup is made in `backups/claude/` next to the project).
+
+**Free COGS version trap**: only the first devices in the project list are allowed to connect.
+A Media Master placed after others (for example after a Digital Master, DC Master and RFID Master) is
+rejected, and the COGS log (`~/Library/Logs/COGS/cogs.log` on Mac) shows "serial doesn't match an enabled
+assigned client". The script therefore puts the Media Master at the top of the list.
+
+**Without COGS.** With the relay running, open on any device of the network (phone, other computer):
+`http://<COGS computer IP>:12180/recepteur/?nom=Test`. The relay prints the right addresses when it
+starts. It shows up in the control room like a Media Master.
 
 ## Tests
 
-- `npm test` : relais (routage par cible et par groupe, WAV, nettoyage, sécurité des chemins).
-- `npm run test:navigateur [dossier]` : chaîne complète dans Chrome avec un faux micro à 440 Hz, en français et en anglais
-  (vérifie que le son reçu par l'écran est bien le 440 Hz, le direct, l'enregistré, le groupe).
-  Le dossier reçoit des captures d'écran.
-- `node tests/navigateur/e2e-cogs.mjs "Salle Test" [dossier]` : même chose avec le vrai COGS ouvert
-  (l'écran est servi par COGS, connecté à COGS, et remonte « Voice received » et « Voice playing »).
+- `npm test`: relay (routing by target and group, WAV, cleanup, path safety).
+- `npm run test:navigateur [folder]`: full chain in Chrome with a fake 440 Hz microphone, including an
+  existing custom content that only adds `talkback.js`.
+- `node tests/navigateur/e2e-cogs.mjs "Salle Test" [folder]`: same with the real COGS open on `talkback-test/`.
 
-## Reste à vérifier sur le vrai matériel
+## Feedback wanted from beta testers
 
-- Que COGS charge bien l'écran custom et que l'audio sort sur la bonne sortie du Media Master.
-- Le retard réel ressenti, et la qualité du son avec le vrai micro.
-- Le pare-feu de l'ordi COGS (port 12180 ouvert pour le réseau local).
+- Real delay felt, and sound quality with your microphone.
+- Media Master audio output: does the voice come out of the right speakers?
+- Firewall of the COGS computer (port 12180 open on the local network).
+- Adding `talkback.js` to your own custom content: what went wrong?
+- What was hard to install.
 
-## Suite (étape 2, spec-kit)
+## Roadmap
 
-- Intégrer le récepteur dans un écran custom existant (garder vidéos et images COGS).
-- Plugin COGS « Talkback » : la régie dans une fenêtre COGS, et des actions COGS (rejouer un message, couper la voix partout).
-- Export MP3, baisse automatique de la musique pendant la voix, démarrage automatique du relais avec l'ordi.
+- Desktop app for Mac (Intel and Apple Silicon), Windows and Linux: no Node.js to install, relay started automatically.
+- COGS plugin: control room in a COGS window, and COGS actions (replay a message, cut the voice everywhere).
+- MP3 export.
 
-## Licence
+## License
 
-MIT, voir `LICENSE`. Le fichier `cogs-client.js` vient du SDK COGS de Clockwork Dog (MIT aussi, voir `LICENSE-cogs-client.txt`).
+MIT, see `LICENSE`. The `cogs-client.js` file comes from the Clockwork Dog COGS SDK (MIT as well, see `LICENSE-cogs-client.txt`).

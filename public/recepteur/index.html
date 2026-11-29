@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -31,7 +31,7 @@
         fr: { titre: 'Talkback, récepteur de test', recepteur: 'Récepteur', connexion: 'Connexion au relais', son: 'Son', activer: 'Activer le son', nom: 'Nom :', relaisOk: 'Relais connecté', relaisKo: 'Relais injoignable, nouvel essai...', direct: 'La régie parle (direct)', message: "Lecture d'un message", pret: 'Son prêt', bloque: 'Son bloqué par le navigateur' },
         en: { titre: 'Talkback, test receiver', recepteur: 'Receiver', connexion: 'Connecting to the relay', son: 'Sound', activer: 'Enable sound', nom: 'Name:', relaisOk: 'Relay connected', relaisKo: 'Relay unreachable, retrying...', direct: 'Control room talking (live)', message: 'Playing a message', pret: 'Sound ready', bloque: 'Sound blocked by the browser' },
       };
-      const langue = TEXTES[params.get('lang')] ? params.get('lang') : (navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'en';
+      const langue = TEXTES[params.get('lang')] ? params.get('lang') : 'en';
       const t = (cle) => TEXTES[langue][cle];
       document.documentElement.lang = langue;
       document.title = t('titre');

@@ -24,7 +24,7 @@ before(async () => {
     env: { ...process.env, PORT: String(PORT), TALKBACK_CONFIG: config, TALKBACK_ENREGISTREMENTS: path.join(dossier, 'enr') },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
-  await new Promise((ok) => relais.stdout.on('data', (d) => String(d).includes('prêt') && ok()));
+  await new Promise((ok) => relais.stdout.on('data', (d) => String(d).includes('ready') && ok()));
 });
 
 after(() => relais.kill());
