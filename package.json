@@ -2,6 +2,7 @@
   "name": "cogs-talkback",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Parler depuis l'ordi COGS vers les Media Masters, en direct ou en message enregistré",
   "type": "module",
   "scripts": {

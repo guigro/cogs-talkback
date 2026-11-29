@@ -111,3 +111,7 @@ The relay prints the right addresses when it starts. It shows up in the control 
 - Media Master audio output: does the voice come out of the right speakers?
 - Firewall of the COGS computer (port 12180 open on the local network).
 - What was hard to install.
+
+## License
+
+MIT, see `LICENSE`. The `cogs-client.js` file comes from the Clockwork Dog COGS SDK (MIT as well, see `LICENSE-cogs-client.txt`).

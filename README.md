@@ -119,3 +119,7 @@ Le relais affiche les bonnes adresses au démarrage. Il apparaît dans la régie
 - Intégrer le récepteur dans un écran custom existant (garder vidéos et images COGS).
 - Plugin COGS « Talkback » : la régie dans une fenêtre COGS, et des actions COGS (rejouer un message, couper la voix partout).
 - Export MP3, baisse automatique de la musique pendant la voix, démarrage automatique du relais avec l'ordi.
+
+## Licence
+
+MIT, voir `LICENSE`. Le fichier `cogs-client.js` vient du SDK COGS de Clockwork Dog (MIT aussi, voir `LICENSE-cogs-client.txt`).
