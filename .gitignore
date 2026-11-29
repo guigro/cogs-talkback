@@ -6,6 +6,7 @@ talkback-test/backups/
 talkback-test/assets/
 talkback-test/.encoded-assets/
 renommages.json
+reglages.json
 propositions/
 
 # Outils et notes de travail (hors dépôt public)

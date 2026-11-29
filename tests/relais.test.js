@@ -31,7 +31,7 @@ before(async () => {
   const prefs = path.join(dossier, 'preferences.json');
   fs.writeFileSync(prefs, JSON.stringify({ autoLoadProjectFile: projet }));
   relais = spawn(process.execPath, [path.join(RACINE, 'relay/server.js')], {
-    env: { ...process.env, PORT: String(PORT), TALKBACK_CONFIG: config, TALKBACK_ENREGISTREMENTS: path.join(dossier, 'enr'), TALKBACK_COGS_PREFERENCES: prefs, TALKBACK_RENOMMAGES: path.join(dossier, 'noms.json') },
+    env: { ...process.env, PORT: String(PORT), TALKBACK_CONFIG: config, TALKBACK_ENREGISTREMENTS: path.join(dossier, 'enr'), TALKBACK_COGS_PREFERENCES: prefs, TALKBACK_RENOMMAGES: path.join(dossier, 'noms.json'), TALKBACK_REGLAGES: path.join(dossier, 'reglages.json') },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   await new Promise((ok) => relais.stdout.on('data', (d) => String(d).includes('ready') && ok()));

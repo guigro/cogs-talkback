@@ -27,7 +27,17 @@
     <nav class="onglets" role="tablist" aria-label="Sections">
       <button type="button" role="tab" data-onglet="parler" aria-selected="true" data-t="ongletParler">Talk</button>
       <button type="button" role="tab" data-onglet="ecrans" aria-selected="false" data-t="ongletEcrans">Screens</button>
+      <button type="button" role="tab" data-onglet="reglages" aria-selected="false" data-t="ongletReglages">Settings</button>
     </nav>
+
+    <!-- Port pris au démarrage : Talkback écoute ailleurs, les écrans attendent encore l'ancien port -->
+    <div class="bandeau-port" id="bandeau-port" role="alert" hidden>
+      <p id="bandeau-port-texte"></p>
+      <div class="ligne">
+        <button type="button" class="principal" id="bandeau-port-garder"></button>
+        <button type="button" class="secondaire" id="bandeau-port-reglages" data-t="voirReglages">Settings</button>
+      </div>
+    </div>
 
     <main data-vue="parler">
       <aside class="rack colonne">
@@ -127,6 +137,35 @@
       </section>
     </main>
 
+    <main data-vue="reglages" class="vue-ecrans vue-reglages" hidden>
+      <section class="rack">
+        <h2><span data-t="portRelais">Relay port</span><span class="vis"></span></h2>
+        <div class="port-actuel">
+          <span class="nombre" id="port-actuel">-</span>
+          <span class="port-etat" id="port-etat"></span>
+        </div>
+        <p class="aide" data-t="aidePort1">Talkback listens on this port of the COGS computer. Keep 12180 unless another program already uses it.</p>
+        <p class="aide" data-t="aidePort2">Every Media Master screen connects to this port: its "Relay port" setting in COGS must be the same number.</p>
+        <div class="ligne"><button type="button" class="secondaire" id="port-changer" data-t="changerPort">Change the port</button></div>
+        <form id="port-form" class="formulaire-port" hidden>
+          <label class="champ-port"><span data-t="nouveauPort">New port</span> <input id="port-saisie" type="number" min="1024" max="65535" step="1" required /></label>
+          <label class="case"><input type="checkbox" id="port-ecrans" checked /> <span id="port-ecrans-texte"></span></label>
+          <ul class="liste-port" id="port-ecrans-liste"></ul>
+          <p class="aide" data-t="aidePort3"></p>
+          <div class="ligne">
+            <button type="button" class="secondaire" id="port-annuler" data-t="annuler">Cancel</button>
+            <button type="submit" class="principal" id="port-appliquer" data-t="appliquer">Apply</button>
+          </div>
+        </form>
+        <div class="message-ecran" id="port-message" hidden></div>
+      </section>
+
+      <section class="rack">
+        <h2><span data-t="adresses">Addresses</span><span class="vis"></span></h2>
+        <ul class="liste-port" id="adresses"></ul>
+      </section>
+    </main>
+
     <dialog id="fenetre-dossiers">
       <form method="dialog">
         <h3 data-t="choisirDossier">Choose a folder</h3>
@@ -159,6 +198,7 @@
 
     <script src="textes.js"></script>
     <script src="regie.js"></script>
+    <script src="reglages.js"></script>
     <script src="ecrans.js"></script>
   </body>
 </html>

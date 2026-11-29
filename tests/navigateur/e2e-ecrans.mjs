@@ -32,7 +32,7 @@ const empreinte = (d) => execFileSync('/bin/sh', ['-c', `cd "${d}" && find . -ty
 const avantSimple = empreinte(path.join(contenus, 'simple'));
 
 const relais = spawn(process.execPath, [path.join(PROJET, 'relay/server.js')], {
-  env: { ...process.env, PORT: '12180', TALKBACK_CONFIG: path.join(tmp, 'none.json'), TALKBACK_ENREGISTREMENTS: path.join(tmp, 'enr'), TALKBACK_COGS_PREFERENCES: path.join(tmp, 'preferences.json'), TALKBACK_RENOMMAGES: path.join(tmp, 'noms.json') },
+  env: { ...process.env, PORT: '12180', TALKBACK_CONFIG: path.join(tmp, 'none.json'), TALKBACK_ENREGISTREMENTS: path.join(tmp, 'enr'), TALKBACK_COGS_PREFERENCES: path.join(tmp, 'preferences.json'), TALKBACK_RENOMMAGES: path.join(tmp, 'noms.json'), TALKBACK_REGLAGES: path.join(tmp, 'reglages.json') },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 await new Promise((ok) => relais.stdout.on('data', (d) => String(d).includes('ready') && ok()));

@@ -12,8 +12,10 @@
     document.body.dataset.onglet = nom;
     for (const b of document.querySelectorAll('[data-onglet]')) b.setAttribute('aria-selected', b.dataset.onglet === nom ? 'true' : 'false');
     for (const v of document.querySelectorAll('[data-vue]')) v.hidden = v.dataset.vue !== nom;
-    if (memoriser) history.replaceState(null, '', nom === 'parler' ? location.pathname + location.search : '#screens');
+    const ancre = { ecrans: '#screens', reglages: '#settings' }[nom];
+    if (memoriser) history.replaceState(null, '', ancre || location.pathname + location.search);
     if (nom === 'ecrans') charger();
+    window.dispatchEvent(new CustomEvent('talkback-onglet', { detail: nom }));
   }
   for (const b of document.querySelectorAll('[data-onglet]')) b.addEventListener('click', () => ouvrirOnglet(b.dataset.onglet));
 
@@ -314,6 +316,6 @@
   });
 
   window.addEventListener('talkback-langue', () => dessiner());
-  ouvrirOnglet(location.hash === '#screens' ? 'ecrans' : 'parler', false);
+  ouvrirOnglet({ '#screens': 'ecrans', '#settings': 'reglages' }[location.hash] || 'parler', false);
   window.talkbackEcrans = { ouvrirOnglet, charger, analyserDossier, etat };
 })();

@@ -35,6 +35,13 @@ function contientTalkback(dossier) {
   }
 }
 
+// « Relay port » réglé à la main dans COGS pour ce Media Master (sinon il suit le défaut du manifeste).
+function portRegle(config) {
+  const v = config ? config['Relay port'] : null;
+  if (v == null || v === '') return null;
+  return Number.isInteger(Number(v)) ? Number(v) : null;
+}
+
 export function lireProjet(chemin) {
   const d = JSON.parse(fs.readFileSync(chemin, 'utf8'));
   const base = path.dirname(chemin);
@@ -49,6 +56,7 @@ export function lireProjet(chemin) {
       nom: String(nom),
       serial: c.assignment && c.assignment.serial ? String(c.assignment.serial) : null,
       nomTalkback: contenu.config && typeof contenu.config['Talkback name'] === 'string' ? contenu.config['Talkback name'].trim() || null : null,
+      portManuel: portRegle(contenu.config),
       contenu: dossier ? contenu.directoryName : null,
       indexPath: contenu.indexPath || 'index.html',
       talkback: dossier ? contientTalkback(dossier) : false,

@@ -236,3 +236,24 @@ a.lien { color: var(--bleu); font: 400 12px var(--mono); text-underline-offset: 
 .panneau-source .manque { color: var(--ambre); }
 pre.journal-compilation { max-height: 220px; overflow: auto; color: var(--doux); }
 .ecran > .aide { margin: 0; }
+
+/* ---------- onglet Réglages ---------- */
+.vue-reglages { max-width: 860px; }
+.port-actuel { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.port-actuel .nombre { font: 800 64px/1 var(--cond); letter-spacing: 0.04em; color: var(--texte); text-shadow: 0 0 18px #ffb23e22; font-variant-numeric: tabular-nums; }
+.port-etat { font: 400 12px var(--mono); color: var(--vert); }
+.port-etat.avert { color: var(--ambre); }
+.formulaire-port { display: grid; gap: 12px; padding: 14px; border-radius: 10px; background: #0f0e0d; border: 1px dashed var(--bord); }
+.formulaire-port[hidden] { display: none; }
+.champ-port { display: flex; align-items: center; gap: 10px; font: 600 15px var(--cond); letter-spacing: 0.06em; text-transform: uppercase; }
+.champ-port input { width: 9ch; background: #181614; border: 1px solid var(--bord); border-radius: 8px; padding: 8px 10px; font: 600 18px var(--mono); color: var(--texte); }
+.case { display: flex; align-items: flex-start; gap: 8px; font: 400 13px/1.5 var(--mono); }
+.case input { margin-top: 3px; }
+.liste-port { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font: 400 12px/1.5 var(--mono); }
+.liste-port li { padding: 6px 10px; border-left: 2px solid var(--bord); overflow-wrap: anywhere; }
+.liste-port li.avert { border-color: var(--ambre); color: var(--ambre); }
+.liste-port code { color: var(--texte); }
+.bandeau-port { max-width: 1400px; margin: 0 auto 14px; padding: 12px 16px; display: grid; gap: 10px; border-radius: 10px; border: 1px solid #4a3a1c; background: color-mix(in srgb, var(--ambre) 10%, #1c1a18); font: 400 13px/1.5 var(--mono); width: calc(100% - 56px); }
+.bandeau-port[hidden] { display: none; }
+.bandeau-port p { margin: 0; }
+@media (max-width: 560px) { .bandeau-port { width: calc(100% - 32px); } .port-actuel .nombre { font-size: 48px; } }

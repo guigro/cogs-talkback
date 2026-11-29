@@ -20,7 +20,7 @@ const ok = (cond, texte) => {
 };
 
 const relais = spawn(process.execPath, [path.join(PROJET, 'relay/server.js')], {
-  env: { ...process.env, PORT: '12180', TALKBACK_ENREGISTREMENTS: path.join(tmp, 'enr'), TALKBACK_RENOMMAGES: path.join(tmp, 'noms.json') },
+  env: { ...process.env, PORT: '12180', TALKBACK_ENREGISTREMENTS: path.join(tmp, 'enr'), TALKBACK_RENOMMAGES: path.join(tmp, 'noms.json'), TALKBACK_REGLAGES: path.join(tmp, 'reglages.json') },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 await new Promise((r) => relais.stdout.on('data', (d) => String(d).includes('ready') && r()));

@@ -29,7 +29,8 @@ The relay does all of that. Media Masters find it on their own (same machine as 
 
 1. Install Node.js 20 or newer (https://nodejs.org).
 2. Download this project ([zip](https://github.com/guigro/cogs-talkback/archive/refs/heads/main.zip)) and unzip it on the COGS computer.
-3. (Optional) Copy `config.example.json` to `config.json` and edit it: port, how long recordings are kept, groups.
+3. (Optional) Copy `config.example.json` to `config.json` and edit it: how long recordings are kept, groups.
+   The port is easier to change in the Settings tab (see [Change the relay port](#4-settings-change-the-relay-port)).
    Names in groups are the names shown in the control room (see [Room names](#room-names)).
    ```json
    { "port": 12180, "garderMinutes": 60, "maxFichiers": 200,
@@ -223,6 +224,25 @@ Open **http://localhost:12180/regie/** on the COGS computer.
 - Maximum length of one talk: 120 s.
 - The control room is in English. A French version is available with the FR button at the top right (remembered), or `?lang=fr` in the address.
 
+## 4. Settings: change the relay port
+
+The relay uses port **12180**. Keep it unless another program on the COGS computer already uses it.
+
+- **Port already taken when the relay starts**: the relay does not crash. If it is another Talkback, it
+  says so and stops (open the control room address it prints). Otherwise it starts on the next free port,
+  and the control room shows a banner: "Keep port 12181 and update my screens" fixes everything in one click.
+- **Change it yourself**: Settings tab, "Change the port". Every Media Master screen connects to this
+  port, so the tab offers (ticked by default) to change the "Relay port" default of every converted
+  screen of the COGS project at the same time, with a backup of each screen first (Undo in the Screens
+  tab puts a screen back). It shows the list before you apply.
+- The relay moves to the new port at once, and the control room reopens at the new address
+  (the browser may ask for the microphone again).
+- Each screen uses the new port the next time it loads: restart the Media Masters or reload their screens.
+  COGS picks up the new default without reopening the project (checked with COGS 5.9.9).
+- Not updated automatically, the tab warns about them: a Media Master whose "Relay port" was typed by
+  hand in COGS (change it there), and screens outside the COGS project.
+- The choice is kept in `reglages.json` next to the relay. The `PORT` environment variable, if set, wins.
+
 ## Try it without a real Media Master
 
 **With COGS (simulator).** The `talkback-test/` project contains a Media Master "Salle Test" (not paired)
@@ -244,12 +264,15 @@ starts. It shows up in the control room like a Media Master.
 
 ## Tests
 
-- `npm test`: relay (routing by target and group, WAV, cleanup, path safety) and screen converter
-  (analysis, conversion, Undo, manifests in JSON and JS, refusals).
+- `npm test`: relay (routing by target and group, WAV, cleanup, path safety), screen converter
+  (analysis, conversion, Undo, manifests in JSON and JS, refusals) and port settings (busy port,
+  port change with screens updated and backed up, second Talkback refused).
 - `node tests/navigateur/e2e-ecrans.mjs [folder]`: Screens tab in Chrome on a fake project (convert, load,
   Undo, folder browser, security), and the ready-made screen playing fake COGS media.
 - `npm run test:navigateur [folder]`: full chain in Chrome with a fake 440 Hz microphone, including an
   existing custom content that only adds `talkback.js`.
+- `node tests/navigateur/e2e-reglages.mjs [folder]`: Settings tab in Chrome with the port already taken
+  (banner, keep the port, refused port with a free one proposed, move to a new port, screens updated).
 - `node tests/navigateur/e2e-cogs.mjs "Salle Test" [folder]`: same with the real COGS open on `talkback-test/`.
 
 ## Feedback wanted from beta testers

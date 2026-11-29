@@ -9,6 +9,7 @@ import { analyserSource, convertirDepuisSources } from './ecrans/source.js';
 import { listerSauvegardes } from './ecrans/sauvegarde.js';
 import { fabriquerZip, fichiersDuDossier } from './ecrans/zip.js';
 import { contenusCustom } from './projet-cogs.js';
+import { lireManifeste, ecrireManifeste, changerPortParDefaut } from './ecrans/manifeste.js';
 
 const BOUCLE = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const TAILLE_MAX = 64 * 1024;
@@ -19,6 +20,7 @@ const TAILLE_MAX = 64 * 1024;
  * @param {() => object|null} o.projet   projet COGS ouvert (projet-cogs.js)
  * @param {string} o.dossierNeutre       dossier de l'écran Talkback prêt à l'emploi
  * @param {string} o.versionKit
+ * @param {{ lire: () => object, changerPort: (c: object) => Promise<object> }} [o.reglages]  onglet Settings
  */
 export function creerApi(o) {
   const kit = path.join(o.dossierNeutre, 'talkback.js');
@@ -116,6 +118,9 @@ export function creerApi(o) {
     let cible = path.join(base, 'talkback-receiver');
     for (let i = 2; fs.existsSync(cible); i++) cible = path.join(base, `talkback-receiver-${i}`);
     fs.cpSync(o.dossierNeutre, cible, { recursive: true, filter: (s) => path.basename(s) !== '.DS_Store' });
+    const m = lireManifeste(cible);
+    const avecPort = m && o.port() !== 12180 && changerPortParDefaut(m.contenu, o.port());
+    if (avecPort) ecrireManifeste(m, avecPort);
     return { ecran: enrichir(analyser(cible, { versionKit: o.versionKit })) };
   }
 
@@ -135,7 +140,7 @@ More: https://github.com/guigro/cogs-talkback
 
   async function traiter(req, res) {
     const url = new URL(req.url, 'http://x');
-    if (!autorise(req)) return repondre(res, 403, { erreur: 'interdit', message: 'Screens can only be changed from the COGS computer itself.' });
+    if (!autorise(req)) return repondre(res, 403, { erreur: 'interdit', message: 'Screens and settings can only be changed from the COGS computer itself.' });
     try {
       const route = `${req.method} ${url.pathname}`;
       if (route === 'GET /api/ecrans') {
@@ -143,15 +148,21 @@ More: https://github.com/guigro/cogs-talkback
         const ecrans = contenusCustom(p).map((c) => enrichir(analyser(c.chemin, { versionKit: o.versionKit, indexPath: c.indexPath }), c.mediaMasters));
         return repondre(res, 200, { projet: p ? { nom: p.nom, chemin: p.chemin } : null, versionKit: o.versionKit, ecrans });
       }
+      if (route === 'GET /api/reglages' && o.reglages) return repondre(res, 200, o.reglages.lire());
       if (route === 'GET /api/dossiers') return repondre(res, 200, listerDossiers(url.searchParams.get('chemin')));
       if (route === 'GET /api/ecrans/neutre.zip') {
-        const zip = fabriquerZip([...fichiersDuDossier(o.dossierNeutre, 'talkback-receiver'), { nom: 'talkback-receiver/README.txt', donnees: Buffer.from(LISEZMOI) }]);
+        const fichiers = fichiersDuDossier(o.dossierNeutre, 'talkback-receiver');
+        const manifeste = fichiers.find((f) => f.nom === 'talkback-receiver/cogs-plugin-manifest.json');
+        const avecPort = manifeste && o.port() !== 12180 && changerPortParDefaut(JSON.parse(manifeste.donnees.toString('utf8')), o.port());
+        if (avecPort) manifeste.donnees = Buffer.from(JSON.stringify(avecPort, null, 2) + '\n');
+        const zip = fabriquerZip([...fichiers, { nom: 'talkback-receiver/README.txt', donnees: Buffer.from(LISEZMOI) }]);
         res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="talkback-receiver.zip"', 'Content-Length': zip.length, 'Cache-Control': 'no-store' });
         return res.end(zip);
       }
       if (req.method !== 'POST') return repondre(res, 404, { erreur: 'inconnu', message: 'Unknown action.' });
       const corps = await lireCorps(req);
       if (url.pathname === '/api/ecrans/neutre/installer') return repondre(res, 200, installerNeutre());
+      if (url.pathname === '/api/reglages/port' && o.reglages) return repondre(res, 200, await o.reglages.changerPort({ port: corps.port, mettreAJourEcrans: corps.mettreAJourEcrans !== false }));
       const chemin = cheminValide(corps.chemin);
       const avecUtilisateurs = (r) => ({ ...r, ecran: enrichir(r.ecran, utilisateurs(chemin)) });
       switch (url.pathname) {
@@ -182,6 +193,7 @@ More: https://github.com/guigro/cogs-talkback
         ...(e.fichier ? { fichier: e.fichier } : {}),
         ...(e.manque ? { manque: e.manque } : {}),
         ...(e.journal ? { journal: e.journal } : {}),
+        ...(e.propose !== undefined ? { propose: e.propose } : {}),
       });
     }
   }

@@ -13,6 +13,8 @@ import { nettoyer } from './nettoyage.js';
 import { suivreProjet } from './projet-cogs.js';
 import { creerApi } from './api.js';
 import { versionDuKit } from './ecrans/analyse.js';
+import { lireReglages, ecrireReglages, portValide, portLibre, trouverPortLibre, estTalkback, ecransDuProjet, mettreAJourPortEcrans } from './reglages.js';
+import { Refus } from './ecrans/convertir.js';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -25,6 +27,10 @@ function chargerConfig() {
   let perso = {};
   if (fs.existsSync(fichier)) perso = JSON.parse(fs.readFileSync(fichier, 'utf8'));
   const config = { ...defauts, ...perso };
+  // Port : variable PORT > réglage choisi dans l'onglet Settings > config.json > 12180.
+  config.fichierReglages = path.resolve(RACINE, process.env.TALKBACK_REGLAGES || 'reglages.json');
+  const reglages = lireReglages(config.fichierReglages);
+  if (portValide(reglages.port)) config.port = reglages.port;
   if (process.env.PORT) config.port = Number(process.env.PORT);
   if (process.env.TALKBACK_ENREGISTREMENTS) config.dossierEnregistrements = process.env.TALKBACK_ENREGISTREMENTS;
   config.dossierEnregistrements = path.resolve(RACINE, config.dossierEnregistrements);
@@ -152,14 +158,84 @@ function dansDossier(base, relatif) {
 }
 
 const DOSSIER_NEUTRE = path.join(RACINE, 'cogs', 'client_content', 'talkback-receiver');
+const VERSION_KIT = versionDuKit(path.join(DOSSIER_NEUTRE, 'talkback.js'));
+
+// ---------- Port d'écoute ----------
+// portDemande : celui que les écrans attendent (réglage). port : celui où le relais écoute vraiment.
+const ecoute = { port: null, portDemande: config.port, occupe: false };
+
+function adressesReseau() {
+  return Object.values(os.networkInterfaces())
+    .flat()
+    .filter((i) => i && i.family === 'IPv4' && !i.internal)
+    .map((i) => i.address);
+}
+
+function etatReglages() {
+  const ecrans = ecransDuProjet(projet.projet, VERSION_KIT);
+  return {
+    port: ecoute.port,
+    portDemande: ecoute.portDemande,
+    portOccupe: ecoute.occupe,
+    portParDefaut: 12180,
+    ecransConvertis: ecrans.length,
+    ecrans,
+    projet: projet.projet && !projet.projet.erreur ? projet.projet.nom : null,
+    adresses: { regie: `http://localhost:${ecoute.port}/regie/`, reseau: adressesReseau() },
+  };
+}
+
+/** Change le port : garde le choix, met à jour les écrans si demandé, puis passe sur le nouveau port. */
+async function changerPort({ port, mettreAJourEcrans }) {
+  port = Number(port);
+  if (!portValide(port)) throw new Refus('port-invalide', 'Choose a port between 1024 and 65535.');
+  const deplacer = port !== ecoute.port;
+  if (deplacer && !(await portLibre(port))) {
+    throw new Refus('port-occupe', `Port ${port} is already used by another program.`, { propose: await trouverPortLibre(port + 1, { exclure: [ecoute.port] }) });
+  }
+  let nouveauServeur = null;
+  if (deplacer) {
+    try {
+      nouveauServeur = await ouvrir(port);
+    } catch (e) {
+      throw new Refus('port-occupe', `Port ${port} cannot be used (${e.code || e.message}).`, { propose: await trouverPortLibre(port + 1, { exclure: [ecoute.port] }) });
+    }
+  }
+  const ecrans = mettreAJourEcrans ? mettreAJourPortEcrans(projet.projet, port, VERSION_KIT) : { misAJour: [], avertissements: [] };
+  const reglages = lireReglages(config.fichierReglages);
+  try {
+    ecrireReglages(config.fichierReglages, { ...reglages, port });
+  } catch (e) {
+    ecrans.avertissements.push({ code: 'reglage-non-garde', message: e.message });
+  }
+  config.port = port;
+  ecoute.portDemande = port;
+  ecoute.occupe = false;
+  if (deplacer) {
+    const ancien = serveur;
+    serveur = nouveauServeur;
+    ecoute.port = port;
+    console.log(`Port changed: Talkback now listens on ${port}`);
+    afficherAdresses();
+    // On laisse partir la réponse, puis on ferme l'ancien port (les pages se reconnectent sur le nouveau).
+    setTimeout(() => {
+      for (const ws of wss.clients) if (ws.serveurHttp === ancien) ws.close(1012, 'Port changed');
+      ancien.close();
+      ancien.closeAllConnections?.();
+    }, 800).unref();
+  }
+  return { port, adresse: `http://localhost:${port}/regie/`, deplace: deplacer, ecransMisAJour: ecrans.misAJour, avertissements: ecrans.avertissements };
+}
+
 const api = creerApi({
-  port: () => config.port,
+  port: () => ecoute.port,
   projet: () => projet.projet,
   dossierNeutre: DOSSIER_NEUTRE,
-  versionKit: versionDuKit(path.join(DOSSIER_NEUTRE, 'talkback.js')),
+  versionKit: VERSION_KIT,
+  reglages: { lire: etatReglages, changerPort },
 });
 
-const serveur = http.createServer((req, res) => {
+function traiterRequete(req, res) {
   // Onglet Screens : routes à part, sans les en-têtes CORS ouverts aux récepteurs.
   if (req.url.startsWith('/api/')) {
     api.traiter(req, res);
@@ -203,10 +279,36 @@ const serveur = http.createServer((req, res) => {
     return;
   }
   servirFichier(res, fichier);
-});
+}
 
 // ---------- WebSocket ----------
-const wss = new WebSocketServer({ server: serveur, path: '/ws', maxPayload: 16 * 1024 * 1024 });
+// Sans serveur attaché : le serveur HTTP peut changer (nouveau port) sans couper le relais.
+const wss = new WebSocketServer({ noServer: true, path: '/ws', maxPayload: 16 * 1024 * 1024 });
+
+function creerServeur() {
+  const s = http.createServer(traiterRequete);
+  s.on('upgrade', (req, socket, tete) => {
+    if (!wss.shouldHandle(req)) return socket.destroy();
+    wss.handleUpgrade(req, socket, tete, (ws) => {
+      ws.serveurHttp = s;
+      wss.emit('connection', ws, req);
+    });
+  });
+  return s;
+}
+
+function ouvrir(port) {
+  return new Promise((ok, ko) => {
+    const s = creerServeur();
+    s.once('error', ko);
+    s.listen(port, () => {
+      s.off('error', ko);
+      s.on('error', (e) => console.error('Server:', e.message));
+      ok(s);
+    });
+  });
+}
+let serveur = null;
 let prochainId = 1;
 relaisPret = true;
 
@@ -437,21 +539,47 @@ nettoyage();
 setInterval(nettoyage, 60000).unref();
 
 // ---------- Démarrage ----------
-serveur.listen(config.port, () => {
-  const ips = Object.values(os.networkInterfaces())
-    .flat()
-    .filter((i) => i && i.family === 'IPv4' && !i.internal)
-    .map((i) => i.address);
-  console.log(`Talkback relay ready on port ${config.port}`);
-  console.log(`  Control room (this computer): http://localhost:${config.port}/regie/`);
-  for (const ip of ips) console.log(`  Test receiver (network)     : http://${ip}:${config.port}/recepteur/?nom=Test`);
+function afficherAdresses() {
+  console.log(`Talkback relay ready on port ${ecoute.port}`);
+  console.log(`  Control room (this computer): http://localhost:${ecoute.port}/regie/`);
+  for (const ip of adressesReseau()) console.log(`  Test receiver (network)     : http://${ip}:${ecoute.port}/recepteur/?nom=Test`);
+}
+
+// Port pris au démarrage : si c'est déjà Talkback, on le dit et on s'arrête ; sinon on prend
+// le prochain port libre et l'onglet Settings propose de le garder.
+async function demarrer() {
+  try {
+    serveur = await ouvrir(config.port);
+    ecoute.port = config.port;
+  } catch (e) {
+    if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') throw e;
+    if (await estTalkback(config.port)) {
+      console.log(`Talkback is already running on port ${config.port}: http://localhost:${config.port}/regie/`);
+      process.exit(0);
+    }
+    const libre = await trouverPortLibre(config.port + 1);
+    if (!libre) {
+      console.error(`Port ${config.port} is used by another program and no free port was found.`);
+      process.exit(1);
+    }
+    serveur = await ouvrir(libre);
+    ecoute.port = libre;
+    ecoute.occupe = true;
+    console.log(`Port ${config.port} is used by another program: Talkback started on ${libre} instead.`);
+    console.log(`  Open Settings in the control room to keep ${libre} (your screens will be updated).`);
+  }
+  afficherAdresses();
   console.log(`  Recordings: ${config.dossierEnregistrements} (kept ${config.garderMinutes} min, ${config.maxFichiers} max)`);
+}
+demarrer().catch((e) => {
+  console.error('Talkback cannot start:', e.message);
+  process.exit(1);
 });
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
   process.on(sig, () => {
     for (const ws of wss.clients) ws.close();
-    serveur.close(() => process.exit(0));
+    if (serveur) serveur.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 1000).unref();
   });
 }
