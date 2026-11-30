@@ -70,8 +70,8 @@ function creerFenetre() {
   fenetre = new BrowserWindow({
     width: 1280,
     height: 860,
-    minWidth: 760,
-    minHeight: 560,
+    minWidth: 360,
+    minHeight: 480,
     title: NOM,
     backgroundColor: '#131211',
     autoHideMenuBar: true,
