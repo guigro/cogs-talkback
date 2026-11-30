@@ -68,12 +68,12 @@ main { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 22px; pa
   background: linear-gradient(#211f1c, #191715); border: 1px solid var(--bord); border-radius: 14px; padding: 18px;
   box-shadow: inset 0 1px 0 #ffffff0d, 0 20px 40px -20px #000; min-width: 0;
 }
-.colonne { display: grid; gap: 24px; align-content: start; }
+.colonne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start; }
 h2 { margin: 0 0 14px; font: 600 13px var(--cond); letter-spacing: 0.24em; text-transform: uppercase; color: var(--doux); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .vis { flex: none; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(#555, #222); }
 .ligne { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .aide { color: var(--doux); font: 400 12px/1.5 var(--mono); margin: 12px 0 0; display: block; }
-select { flex: 1; min-width: 0; background: #0f0e0d; border: 1px solid var(--bord); border-radius: 8px; padding: 9px; font: 400 13px var(--mono); }
+select { flex: 1; min-width: 0; max-width: 100%; text-overflow: ellipsis; background: #0f0e0d; border: 1px solid var(--bord); border-radius: 8px; padding: 9px; font: 400 13px var(--mono); }
 button.secondaire, a.secondaire { background: #2a2622; border: 1px solid #3a3531; border-radius: 8px; padding: 8px 12px; font: 600 14px var(--cond); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
 button.secondaire:hover:not(:disabled), a.secondaire:hover { background: #332e29; }
 button.secondaire:disabled { color: var(--vert); border-color: #2c4a30; cursor: default; }

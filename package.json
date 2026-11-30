@@ -1,7 +1,7 @@
 {
   "name": "cogs-talkback",
   "productName": "COGS Talkback",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "license": "MIT",
   "description": "Talk from the COGS computer to the Media Masters, live or as a recorded message",

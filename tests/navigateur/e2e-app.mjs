@@ -80,6 +80,12 @@ try {
     }
   });
   ok(micro === 1, `Micro autorisé pour la régie (${micro})`);
+  const debord = await page.evaluate(() => {
+    for (const o of document.getElementById('choix-micro').options) o.textContent = 'Default - Wireless Microphone RX (Bluetooth) (046d:085e)';
+    const col = document.querySelector('aside.colonne');
+    return col.scrollWidth - col.clientWidth;
+  });
+  ok(debord <= 0, `Un nom de micro très long reste dans la colonne de gauche (dépasse de ${debord} px)`);
   await page.screenshot({ path: path.join(ENVOI, 'app-regie.png') });
 
   // ---------- 5. Parcourir : la fenêtre de choix du système ----------
